@@ -172,7 +172,7 @@ export function mountNarration({
       <p>Learn a scene, then explain it in your own words. Local reviews can add audio to this device’s practice rotation; they do not authorize Ommm payments or DNFT claims.</p>
       <p><strong>Current scene:</strong> ${escapeHTML(sceneLabel())}</p>
       </header>
-      <p>Prototype only · Polygon Ommm ${fundingStatus().polygonReference} is an unverified lead; no Base asset or sponsor pool is configured.</p>
+      <p>Prototype only · Narrator rewards would use the shared Base Ommm ${fundingStatus().baseAsset}, but no narrator pool or sponsor budget is open yet.</p>
       <p>Review every turn for scene accuracy and understandability; correctness, not popularity, controls local rotation.</p>
       <label>Narration language <select data-language>${languageOptions(sceneLanguage)}</select></label>
       <label>Public speaker credit <input data-credit maxlength="100" placeholder="Name or nickname"></label>
