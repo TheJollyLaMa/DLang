@@ -119,8 +119,7 @@ export function fundingStatus() {
   return {
     state: 'unavailable',
     asset: 'Ommm',
-    polygonReference: '0x1a74f818F1b42dBFcE449c7Fa93B107C6e4A2433',
-    baseAsset: null,
+    baseAsset: '0xD3244Ac3552e983bdf2b9DD5c0FE51410447b778',
     reason: 'Narrator payments have no allocated budget or configured settlement authority. The learning-gem reserve is separate.',
     fundedAuthorized: canAuthorizeFundedPayment()
   };
