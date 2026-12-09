@@ -4,8 +4,11 @@ The original scene renderer remains the production fallback. This import
 workflow only validates and imports a manually prepared, human-reviewed batch;
 it does not call Runway or spend credits. Separately authorized API generation
 now saves draft candidates for sensory-library preview, not lesson approval;
-see [Sensory-Library.md](./Sensory-Library.md). No recurring spending or
-automatic approval is installed.
+see [Sensory-Library.md](./Sensory-Library.md). A weekly GitHub Actions job
+now adds draft scene photos to the scene photo library (at most 60 API credits
+per week, never below a 150-credit balance reserve, no top-ups). Nothing is
+approved automatically: library photos are candidates to pick from for this
+reviewed import workflow, not lesson artwork.
 
 The steward reports 625 credits per month on the existing Runway web plan.
 Those credits can supply a manually generated 12-image batch for this import

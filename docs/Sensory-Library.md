@@ -48,11 +48,47 @@ weather recognition approval; technical loudness checks are not that approval.
   original generation files is important; git contains the served derivatives,
   not these ignored originals.
 
-No background scheduler, monthly purchase, automatic top-up or regenerate-on-play
-path is installed. Each future month's batch needs explicit approval and human
-review. New batches append IDs; they do not erase prior months. Withdraw assets
+The only scheduled spending is the weekly scene photo job below. No monthly
+purchase, automatic top-up or regenerate-on-play path is installed. Sound and
+other sensory batches still need explicit approval and human review. New batches append IDs; they do not erase prior months. Withdraw assets
 from rotation by setting their catalog status to `withdrawn`, retaining
 provenance/history. Publicly downloaded copies cannot be recalled.
+
+## Weekly scene photo library
+
+`.github/workflows/weekly-scenes.yml` runs every Monday at 14:17 UTC (and on
+manual *Run workflow*). It runs `node scripts/weekly-scenes.mjs`, which adds
+Runway `gen4_image` 1280×720 stills for the twelve scene concepts in
+`scenes.mjs` (`CONCEPTS`) and commits them, then redeploys Pages.
+
+- **Budget:** at most 60 credits per ISO week (twelve 5-credit stills). The
+  run refuses to start below a 150-credit balance and stops before a request
+  would take the balance under 150 or the week's reserved/observed spend over
+  60. No top-ups. The same API balance also funds other projects.
+- **Selection:** deterministic round-robin; concepts with the fewest saved
+  photos go first, then the one whose newest photo is oldest, then scene order.
+  Prompts keep the pilot style (centered, plain background, educational
+  vocabulary illustration, no text/letters/numbers/logos) and vary backdrop and
+  viewing angle per version.
+- **Storage:** `public/dlang/scene-library.json` keyed by concept, each version
+  with week, generatedAt, model, prompt, Runway task ID, source/served SHA-256,
+  credits and status `draft`; files in `public/dlang/scene-library/YYYY-wNN/`
+  (JPEG ≤1 MB plus a small WebP preview). The November pilot stills are listed
+  as version 1 (pointing at `sensory/2026-11/`).
+- **Idempotency:** `runs[week].tasks` journals each request before it is sent
+  and stores the task ID. Re-runs in the same week never request again; they
+  poll unfinished task IDs. Failed tasks and requests without a task ID are
+  recorded and not repeated. The workflow commits the journal even after a
+  partial failure. The Runway client is shared with the sensory batch
+  (`scripts/runway-client.mjs`).
+- **Recall:** open **Voices → Sensory library → Scene photo library**, choose a
+  scene object, and open any version full size. Or read the catalog directly.
+- **Lesson use:** still requires human visual/recognition/rights review and the
+  reviewed import in [Artwork-Workflow.md](./Artwork-Workflow.md). Withdraw a
+  photo by setting its library status to `withdrawn`.
+
+Run `node --test test/dlang-scene-library.test.cjs` for selection, cap, reserve,
+resume/idempotency (mocked Runway) and committed-library hash checks.
 
 ## November 2026 pilot
 

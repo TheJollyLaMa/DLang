@@ -153,6 +153,12 @@ for (const width of [1280, 375]) test(`${width}px sensory previews are opt-in, m
   await page.locator('[data-sensory-choice] option').first().waitFor({ state: 'attached' });
   assert.equal(await page.locator('[data-sensory-choice] option').count(), 6);
   assert.equal(await page.locator('[data-sensory-gallery] img').count(), 12);
+  assert.equal(await page.locator('[data-scene-library-concept] option').count(), 12);
+  await page.locator('[data-scene-library-concept]').selectOption('cat');
+  const catPhotos = await page.locator('[data-scene-library-gallery] figure').count();
+  assert.ok(catPhotos >= 1);
+  assert.match(await page.locator('[data-scene-library-status]').textContent(), new RegExp(`cat: ${catPhotos} saved photo`));
+  assert.match(await page.locator('[data-scene-library-gallery] a').first().getAttribute('href'), /^\.\/dlang\/(scene-library|sensory)\//);
   assert.equal(await page.locator('input[data-sensory-motion]').isChecked(), false);
   await page.locator('input[data-sensory-motion]').check();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.sensoryMotion), 'true');
