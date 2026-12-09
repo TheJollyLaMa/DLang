@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: '17 14 * * 1'
   workflow_dispatch:
+    inputs:
+      week:
+        description: 'Past ISO week to backfill (e.g. 2026-W49); empty = this week'
+        required: false
+        default: ''
 permissions:
   contents: write
   actions: write
@@ -27,16 +32,20 @@ jobs:
       - name: Generate this week's scene photos
         env:
           RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
-        run: node scripts/weekly-scenes.mjs
+          WEEK: ${{ inputs.week }}
+        run: |
+          if [ -n "$WEEK" ]; then node scripts/weekly-scenes.mjs --week "$WEEK"; else node scripts/weekly-scenes.mjs; fi
       - name: Commit library and journal (also after partial runs)
         id: commit
         if: always()
+        env:
+          WEEK: ${{ inputs.week }}
         run: |
           git add public/dlang/scene-library.json public/dlang/scene-library || true
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Weekly scene library $(date -u +%G-W%V)"
+          git commit -m "Weekly scene library ${WEEK:-$(date -u +%G-W%V)}"
           for attempt in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Publish updated library
