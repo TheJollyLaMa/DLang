@@ -53,6 +53,9 @@ export function seedFromSensory(sensory, concepts) {
 export async function runWeekly({ publicDir = path.join(ROOT, 'public/dlang'), week = isoWeek(), concepts = CONCEPTS,
   runway = createRunway(), processImage = ffmpegProcessor, now = () => new Date(), pollOptions, log = console.log } = {}) {
   if (!/^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(week)) throw Error('Week must look like 2026-W50.');
+  const currentWeek = isoWeek(now());
+  // Future weeks would silently pre-empt that week's scheduled run.
+  if (week > currentWeek) throw Error(`Week ${week} is after the current week ${currentWeek}.`);
   const policy = SCENE_LIBRARY_POLICY, catalogFile = path.join(publicDir, 'scene-library.json');
   let library;
   try { library = JSON.parse(await fs.readFile(catalogFile, 'utf8')); }
@@ -68,7 +71,7 @@ export async function runWeekly({ publicDir = path.join(ROOT, 'public/dlang'), w
     await fs.rename(`${catalogFile}.tmp`, catalogFile);
   };
   const run = library.runs[week] ??= { status: 'pending', startedAt: now().toISOString(), creditCap: policy.weeklyCreditCap,
-    reserveBalance: policy.reserveBalance, creditsReserved: 0, tasks: [] };
+    reserveBalance: policy.reserveBalance, creditsReserved: 0, tasks: [], ...(week < currentWeek ? { backfill: true } : {}) };
   const dirName = week.toLowerCase(), folder = path.join(publicDir, 'scene-library', dirName);
 
   async function finish(task) {

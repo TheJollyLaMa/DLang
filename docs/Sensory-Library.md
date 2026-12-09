@@ -81,6 +81,10 @@ Runway `gen4_image` 1280×720 stills for the twelve scene concepts in
   recorded and not repeated. The workflow commits the journal even after a
   partial failure. The Runway client is shared with the sensory batch
   (`scripts/runway-client.mjs`).
+- **Backfill:** *Run workflow* with a past `week` (e.g. `2026-W49`) fills that
+  week under its own 60-credit cap and marks `runs[week].backfill: true`; the
+  photos keep their real `generatedAt`. Future weeks are refused so they never
+  pre-empt the scheduled run.
 - **Recall:** open **Voices → Sensory library → Scene photo library**, choose a
   scene object, and open any version full size. Or read the catalog directly.
 - **Lesson use:** still requires human visual/recognition/rights review and the

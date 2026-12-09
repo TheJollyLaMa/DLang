@@ -90,6 +90,21 @@ test('weekly run saves draft versions, honours the 60-credit cap and is idempote
   assert.equal(overspend.created.length, 3, 'observed provider spend also stops the run at the cap');
 });
 
+test('past weeks can be backfilled under their own cap and are marked; future weeks are refused', async t => {
+  const { run } = await setup(t);
+  const runway = mockRunway();
+  const now = () => new Date('2026-12-09T20:00:00Z');
+  await assert.rejects(run(runway, { week: '2026-W51', now }), /after the current week/);
+  assert.equal(runway.created.length, 0);
+  const library = await run(runway, { week: '2026-W49', now });
+  assert.equal(library.runs['2026-W49'].backfill, true);
+  assert.equal(library.concepts.clock[0].week, '2026-W49');
+  const current = await run(runway, { now });
+  assert.equal(current.runs['2026-W50'].backfill, undefined);
+  assert.equal(runway.created.length, 8, 'each week spends under its own cap');
+  assert.deepEqual(Object.values(current.concepts).map(items => items.length), [2, 2, 2, 2]);
+});
+
 test('reserve balance is enforced before any paid request', async t => {
   const { run } = await setup(t);
   const low = mockRunway({ balance: 149 });
