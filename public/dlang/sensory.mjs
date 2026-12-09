@@ -1,4 +1,5 @@
 import { digest } from './storage.mjs';
+import { mountSceneLibrary } from './scene-library.mjs';
 
 export function validateSensoryCatalog(catalog) {
   if (catalog?.version !== 1 || !Array.isArray(catalog.assets) || catalog.assets.length > 2000) throw Error('Sensory catalog is invalid.');
@@ -30,7 +31,8 @@ export async function mountSensory({ root, audio, report, getBlocked = () => fal
     <label>Saved sensory candidate <select data-sensory-choice aria-label="Saved sensory candidate"></select></label>
     <button data-sensory-play disabled>Preview selected sound</button><button data-sensory-stop>Stop sound</button>
     <p data-sensory-status role="status">Loading the reusable library...</p>
-    <div data-sensory-gallery></div>`;
+    <div data-sensory-gallery></div>
+    <section data-scene-library aria-label="Scene photo library"></section>`;
   const $ = selector => root.querySelector(selector);
   const motion = $('[data-sensory-motion]'), choice = $('[data-sensory-choice]'), play = $('[data-sensory-play]');
   const status = text => { $('[data-sensory-status]').textContent = text; };
@@ -94,6 +96,7 @@ export async function mountSensory({ root, audio, report, getBlocked = () => fal
     status(assets.length ? `${assets.length} saved assets. Choose a sound to preview; nothing plays automatically.` : 'No generated assets imported yet. Existing illustrations remain in use.');
   } catch (error) { status(`Sensory library unavailable: ${error.message}`); report(error.message); }
   refresh();
+  await mountSceneLibrary({ root: $('[data-scene-library]'), fetchImpl });
   return { refresh, stop,
     hasConcept: concept => assets.some(asset => asset.kind === 'sound' && asset.concept === concept && asset.status !== 'withdrawn'),
     previewConcept(concept) {

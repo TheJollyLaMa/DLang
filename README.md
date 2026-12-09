@@ -137,8 +137,10 @@ The [artwork workflow](docs/Artwork-Workflow.md) validates monthly batches of 12
 reviewed variants, provenance and scene-version compatibility before import.
 Approved variants render inside existing object targets without rebinding recipe
 identities; absent or invalid assets retain procedural illustrations. The shipped
-catalog is empty. No Runway generation, monthly spending or background scheduler
-is enabled; real assets, budget approval and human review remain required.
+catalog is empty. A weekly job saves draft Runway scene photos (max 60 credits
+per week, 150-credit reserve) to a recallable scene photo library; see
+[Sensory-Library.md](docs/Sensory-Library.md). Lesson use still requires human
+review and this import.
 
 ## Run and test
 

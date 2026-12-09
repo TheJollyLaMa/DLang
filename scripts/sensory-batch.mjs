@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js';
+import { createRunway } from './runway-client.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SOUND_SEEDS = [
@@ -22,16 +23,7 @@ async function save(file, value) {
   await fs.writeFile(temp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
   await fs.rename(temp, file);
 }
-async function runway(endpoint, body) {
-  if (!process.env.RUNWAYML_API_SECRET) throw Error('RUNWAYML_API_SECRET is required.');
-  const response = await fetch(`https://api.dev.runwayml.com/v1/${endpoint}`, {
-    method: body ? 'POST' : 'GET',
-    headers: { Authorization: `Bearer ${process.env.RUNWAYML_API_SECRET}`, 'X-Runway-Version': '2024-11-06', 'content-type': 'application/json' },
-    ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(60000)
-  });
-  if (!response.ok) throw Error(`Runway ${endpoint.split('/')[0]} HTTP ${response.status}; inspect journal before retrying.`);
-  return response.json();
-}
+const runway = (endpoint, body) => createRunway().request(endpoint, body);
 export async function generateBatch(provider, month) {
   if (!['sounds', 'images'].includes(provider) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
     throw Error('Usage: sensory-batch.mjs sounds|images YYYY-MM. Requires explicit budget approval.');
