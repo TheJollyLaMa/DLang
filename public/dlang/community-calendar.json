@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "timeZone": "UTC",
+  "_comment": "Static DLang community calendar for when the hosted calendar is unavailable. Admin DCal publishes live to the hosted service and can export this file for a reviewed PR. Entries are announcements, not funding or payment promises.",
+  "entries": [
+    {
+      "id": "dlang-voice-week-tentative",
+      "kind": "event",
+      "template": "voice-week",
+      "title": "DLang voice week",
+      "status": "tentative",
+      "startUtc": "2026-12-14T00:00:00.000Z",
+      "endUtc": "2026-12-21T00:00:00.000Z",
+      "description": "Dates TBD. A community week of DLang word recordings: record a word in your own voice, listen to others and give clarity thumbs.",
+      "link": "https://thejollylama.github.io/DLang/"
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+DecentBusking
+Copyright 2026 The Jolly LaMa (TheJollyLaMa) and A Decent Agency contributors
+
+DecentBusking is one of the "Decent Frankensteins" of A Decent Agency.
+  Project:  https://github.com/TheJollyLaMa/DecentBusking
+  Umbrella: https://github.com/A-Decent-Agency
+
+Source code in this repository is licensed under the Apache License,
+Version 2.0 (see LICENSE). Original artwork, images, written documentation
+and other non-code creative content are licensed under Creative Commons
+Attribution 4.0 International (CC BY 4.0, see LICENSES/CC-BY-4.0.txt),
+unless a file says otherwise.
+
+A head nod, please. If you use, fork, remix or redistribute this work,
+keep this NOTICE file with it and credit "The Jolly LaMa / A Decent Agency"
+with a link to the project above. Apache-2.0 section 4(d) requires this
+NOTICE to travel with redistributions and derivative works.
+
+Not covered by these licenses:
+- Third-party libraries, fonts and assets keep their own licenses and
+  notices.
+- Music, recordings, artwork and other works contributed by individual
+  artists (for example tracks played on DBusk radio) belong to those
+  artists and are used with their permission. Ask them before reusing them.
+- The names "A Decent Agency", the "Decent..." product names and their
+  logos are not licensed beyond describing where the work came from
+  (Apache-2.0 section 6).
+
+Earlier versions released under a previous license remain available under
+that license; this notice applies to the project from 2026-10-21 onward.
+
+Support the work: https://thejollylama.github.io/DecentMarket/ (Supporter DNFTs)
+
+js/issue-draft.mjs adapts local draft sanitization from
+TheJollyLaMa/BigNuten_Vanilla/js/issueHelper.js.
+Copyright 2025-2026 The Jolly LaMa (TheJollyLaMa) and A Decent Agency contributors.
+Project: https://github.com/TheJollyLaMa/BigNuten_Vanilla
+Licensed under Apache-2.0. Keep this attribution with derivative distributions.
+
+img/SecretPyramid.png is reused unchanged from TheJollyLaMa/DecentEscrow,
+commit 6b7958a6720ac8c335cad433db529c4d4b261dcd, at the brand owner's request.
+Copyright (c) 2025 The Jolly LaMa. MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+dcal-core.mjs adapts generic calendar helpers from
+TheJollyLaMa/DecentBusking js/dbusk-calendar-core.mjs at commit
+f3e82ae (DecentCalendar widget and Admin DCal, PRs #518, #519 and #523).
+Copyright 2026 The Jolly LaMa (TheJollyLaMa) and A Decent Agency contributors.
+Modified for DecentCanopy: UTC days; radio, booking, receipt and personal-wallet
+layers removed. Canopy's calendar UI (scripts/canopy-dcal.mjs and
+styles/canopy-dcal.css) follows the Busking widget's structure, classes,
+preset chips, detail lines and portals at DecentBusking commit c91c0fc.
+Licensed under Apache-2.0; see LICENSE.
+
+pinner-client.mjs adapts TheJollyLaMa/DecentBusking js/pinner-rewards.mjs and
+pinner-tip.mjs reuses js/pinner-tip.mjs unchanged, both at commit b8d7304
+(Canopy pinner network, PR #565).
+Copyright 2026 The Jolly LaMa (TheJollyLaMa) and A Decent Agency contributors.
+Modified for DecentCanopy: browser-only manifest pinning (no CAR packing),
+1,000-CID batches and the decentcanopy signing application. The Pinner Canopy
+(scripts/canopy-pinners.mjs), Fund Us (scripts/canopy-fund-us.mjs,
+scripts/canopy-funds.mjs) and styles/canopy-pinners.css follow the same
+commit's js/pinner-rewards-ui.mjs, js/pinner-network-view.mjs,
+js/fund-contribution.mjs and css/styles.css pinner and Fund Us layers.
+Licensed under Apache-2.0; see LICENSE.
+
+campaign-rules.mjs adapts the campaign amount, New York day and terms rules of
+TheJollyLaMa/DecentBusking js/promotions.mjs and js/payroll-week.mjs, and
+promotion-payout.mjs reuses js/promotion-payout.mjs unchanged, both at commit
+0963fb7 (Canopy pinner and Supporter referral campaigns).
+Copyright 2026 The Jolly LaMa (TheJollyLaMa) and A Decent Agency contributors.
+Modified for DecentCanopy: Canopy funds, the decentcanopy application and the
+Supporter referral template. The campaign popout editor
+(scripts/canopy-campaign-editor.mjs), participant and steward cards
+(scripts/canopy-campaigns.mjs) and styles/canopy-campaigns.css follow the same
+commit's js/pinner-campaign-editor.mjs, js/promotions.mjs and
+css/radio-programming.css, recoloured to the Canopy palette.
+Licensed under Apache-2.0; see LICENSE.
+
+The Canopy inviter card (scripts/canopy-inviter-card.mjs) adapts
+TheJollyLaMa/DecentBusking js/inviter-prompt.mjs (openInviterPrompt,
+inviterChoices, avatarNode, referrerLabel), and styles/canopy-inviter.css
+adapts css/inviter-prompt.css, both at commit f77bf81.
+Copyright 2026 The Jolly LaMa (TheJollyLaMa) and A Decent Agency contributors.
+Modified for DecentCanopy: chips list the referrers of the linked Supporter
+referral campaign, confirming signs that campaign's join with its terms, the
+card then shows the referee's publish, approval and mint path, and the styles
+are recoloured to the Canopy palette.
+Licensed under Apache-2.0; see LICENSE.
+
+canopy-referral-split.mjs is the unchanged shared wire module from the
+DecentBusking Canopy split-referral worker. The Canopy referral manager adapts
+js/campaign-management.mjs and js/referral-campaign-editor.mjs at 7aa7780:
+it keeps the original offer and uses Canopy's own funding and mint criteria.
+Copyright 2026 The Jolly LaMa and A Decent Agency contributors.
+Licensed under Apache-2.0; see LICENSE.
+
+ens-name-gift.mjs is the unchanged shared ENS gift module from DecentBusking
+js/ens-name-gift.mjs (introduced at c3622bc; campaign-free gifts at 22d9eb7),
+extended with the Canopy ENS gift worker. scripts/canopy-ens-gift.mjs adapts DecentBusking js/profile-inbox.mjs
+(recipient name chooser) and js/referral-campaign-editor.mjs (steward approve,
+register and recovery) at c3622bc: Canopy recipients may decline, awards live
+on the campaign, and each Canopy record waits for the wallet to return to Base.
+The ✨ For You sparkle() in scripts/canopy-campaigns.mjs is adapted from
+DecentBusking js/profile-inbox.mjs at 22d9eb7.
+Copyright 2026 The Jolly LaMa and A Decent Agency contributors.
+Licensed under Apache-2.0; see LICENSE.

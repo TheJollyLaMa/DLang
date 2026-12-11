@@ -156,3 +156,48 @@ html[data-sensory-motion="true"] :is([data-sensory-concept="cat"], [data-sensory
 #sensory-root [data-sensory-gallery] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
 #sensory-root figure { margin: 0; }
 #sensory-root img { height: auto; }
+.voice-steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;padding:0;margin:.6rem 0 1rem;font:600 .95rem/1.3 system-ui,sans-serif}
+.voice-steps li{display:grid;justify-items:center;gap:.15rem;text-align:center;padding:.6rem .3rem;border-radius:12px;border:2px solid #c8b994;background:#efe8d4;color:#4b5a58}
+.voice-steps li b{font-size:1.25rem;color:#8a6b3c}.voice-steps li span{font-size:1.4rem}
+.voice-steps small{font:400 .72rem/1.3 system-ui,sans-serif;color:#4b5a58}
+.voice-steps li[data-state=active]{border-color:#235e58;background:#dff2ea;color:#123a36}
+.voice-steps li[data-state=done]{border-color:#2f7d4f;background:#d6ecd6;color:#16402a}
+.voice-steps li[data-state=done] b::after{content:' ✓';color:#2f7d4f}
+.dcal-dialog{width:min(860px,96vw)}
+.dcal-legend{display:flex;flex-wrap:wrap;gap:.4rem 1rem;font:.85rem system-ui;margin:.2rem 0 .6rem}
+.dcal-nav{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.4rem 0}
+.dcal-nav strong{font:600 1.15rem Georgia,serif}
+.dcal-nav button{min-width:44px;font-size:1.3rem}
+.dcal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font:.8rem/1.25 system-ui,sans-serif}
+.dcal-weekday{text-align:center;font-weight:700;color:#4b5a58;padding:.2rem 0}
+.dcal-day{min-height:78px;background:#fbf5e6;border:1px solid #d8c9a6;border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.dcal-day.outside{opacity:.45}
+.dcal-day.today{border:2px solid #235e58}
+.dcal-grid.admin .dcal-day{cursor:copy}
+.dcal-day.drop{background:#dff2ea;border-color:#235e58}
+.dcal-num{font-weight:700;color:#15343a}
+.dcal-grid .dcal-chip{min-height:0;margin:0;padding:2px 4px;border-radius:6px;border:1px solid #235e58;background:#dff2ea;color:#123a36;font:600 .72rem/1.2 system-ui,sans-serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcal-grid .dcal-chip.tentative{border-style:dashed;background:#fdf1d8;border-color:#8a6b3c;color:#4a3515}
+.dcal-grid .dcal-chip.draft{background:#eee;border-style:dotted;color:#333}
+.dcal-grid .dcal-chip.cancelled{text-decoration:line-through;background:#f3dede;border-color:#9b3d3d;color:#5c1f1f}
+.dcal-grid .dcal-chip.local{box-shadow:inset 3px 0 0 #c96f12}
+.dcal-agenda{list-style:none;padding:0;margin:.4rem 0;display:grid;gap:.35rem}
+.dcal-agenda-item{width:100%;text-align:left;background:#efe8d4!important;color:#15343a!important;border:1px solid #c8b994!important}
+.dcal-detail{background:#fff9ec;border:2px solid #235e58;border-radius:12px;padding:.8rem 1rem;margin:.8rem 0}
+.dcal-detail h3{margin:.2rem 0}.dcal-when{font:600 .9rem system-ui;color:#235e58}
+.dcal-cids{list-style:none;padding:0;display:grid;gap:.5rem}
+.dcal-cids li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.dcal-cids code{flex:1 1 100%;overflow-wrap:anywhere;font-size:.75rem;background:#efe8d4;padding:.3rem;border-radius:6px}
+a.dcal-link{color:#0b4f8a;font-weight:700;text-decoration:none;border-bottom:2px solid #c96f12;padding:0 2px}
+a.dcal-link:hover,a.dcal-link:focus-visible{background:#0b4f8a;color:#fff9ec}
+.dcal-presets,.dcal-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
+.dcal-presets button{cursor:grab}
+.dcal-presets button[aria-pressed=true]{background:#e7bc82;border-color:#8a6b3c}
+.dcal-roadmap{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;padding:0;font:600 .85rem/1.3 system-ui}
+.dcal-roadmap li{background:#efe8d4;border-radius:10px;padding:.5rem;text-align:center}
+.dcal-roadmap small{display:block;font-weight:400;color:#4b5a58}
+.dcal-editor{background:#fff9ec;border:2px solid #c8b994;border-radius:12px;padding:.8rem 1rem;margin:.6rem 0}
+.dcal-editor label{display:block;margin:.5rem 0}.dcal-editor input,.dcal-editor select{display:block;width:100%}
+.dcal-times{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.dcal-info summary{font-size:1.2rem;width:44px}
+@media(max-width:650px){.dcal-day{min-height:58px}.dcal-grid .dcal-chip{font-size:.62rem}.dcal-times,.dcal-roadmap{grid-template-columns:1fr}}

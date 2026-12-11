@@ -1,0 +1,13 @@
+{
+  "format": "dlang-calendar-admins",
+  "version": 1,
+  "admins": [
+    "0xcAeEd8422fB5682C298B7F0971906d446fFd4e7a",
+    "0x807061DF657A7697c04045dA7d16D941861cAABc"
+  ],
+  "evidence": [
+    "public/dlang/deployment.json steward",
+    "public/dlang/pilot-roster.json TheJollyLaMa"
+  ],
+  "note": "Wallets that may sign and publish the public DLang community calendar. Calendar authority only: no payments, word reviews or contract roles. The host may override with DLANG_CALENDAR_ADMINS."
+}

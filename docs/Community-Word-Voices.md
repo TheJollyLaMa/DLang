@@ -47,6 +47,22 @@ Scored sessions cannot record, publish, vote or play these words.
 * `DLANG_WORD_REVIEWERS`: optional JSON array of `{id, languages,
   nativeSpeaker:true}` profiles. `id` is a whitelisted reviewer wallet;
   language qualification is an operator decision, not a speaker declaration.
+* `DLANG_PUBLIC_ORIGINS`: optional comma-separated extra exact HTTPS origins.
+  `https://thejollylama.github.io` (the GitHub Pages copy) is always allowed
+  alongside `DLANG_WORD_ORIGIN`.
+
+### GitHub Pages copy
+
+The Pages build (`https://thejollylama.github.io/DLang/`) has no backend, so its
+word, calendar and voice-reward calls go to the hosted API at
+`https://dlang-stewards.onrender.com` (`public/dlang/api.mjs`). The host answers
+`/api/words`, `/api/voice-rewards` and `/api/calendar` with exact-origin CORS
+(`services/cors.cjs`): preflights from other origins get 403, and every signed
+message still names the site it was signed on. A signature made on Pages says
+`Origin: https://thejollylama.github.io` and cannot be replayed from another
+site. `GET /api/words/eligibility?address=0x…` answers the roster check without
+a signature, so a wallet that is not on the roster learns that before anything
+is uploaded. Private conversation stays same-origin and is not offered on Pages.
 
 The server reads the existing `public/dlang/pilot-roster.json` reviewed
 snapshot. This grants only scoped WORD contribution eligibility, not general
@@ -63,8 +79,9 @@ is `/var/data/community-words.json`, and the exact origin is
 and multi-instance scaling; retain the single-process constraint.
 Do not point the store at an ephemeral checkout and claim durable hosting.
 If persistent storage is missing or initialization fails, `/api/words` returns 503,
-and the UI says drafts remain local; GitHub Pages cannot run this mutation
-service. No hosted persistence success is inferred from a health check.
+and the UI says drafts remain local. The Pages copy uses the hosted service
+above; it cannot persist words by itself. No hosted persistence success is
+inferred from a health check.
 
 Audio uses existing `storage.mjs` IPFS uploads and the Decent head's provider
 controls. Word audio explicitly selects DecentBusking's existing
@@ -76,10 +93,25 @@ the existing built service was redeployed without publishing donor code.
 This generic artist-media pinning route has its own wallet limits, not the
 DLang whitelist; the DLang registry independently enforces the short roster.
 No contributor receives the operator's Pinata JWT.
-The WORD eligibility signature precedes an irreversible upload; a separately
-signed final publication binds the actual CID and sample hash. If final
-publication fails, the public upload may remain and the UI reports incomplete
-publication, not a registered contribution.
+Publishing takes **two signatures**. The unsigned roster check and the
+contributor-credit check run first. Signature 1 authorizes the public IPFS
+upload, and signature 2 publishes the record that binds the actual CID and
+sample hash. The earlier separate eligibility signature was dropped: the server
+never required it before publication, and it still accepts it from older pages.
+The upload receipt is saved with the local draft. If read-back or publication
+fails after the upload, **Publish word** again reuses that receipt (same bytes,
+same SHA-256) instead of uploading and signing again; if the record already
+exists, it is not published twice. Read-back tries the Pinata gateway first,
+then ipfs.io and dweb.link, retrying once on HTTP 429/5xx or a network error,
+because public gateways rate-limit fresh content. If final publication fails,
+the public upload remains and the UI says so; it never reports a registered
+contribution.
+
+Opening the voice studio with a connected wallet runs the live shared-IPFS
+health check, and the DecentHead IPFS orb mirrors DLang's own storage status
+(`IPFS · Decent shared Pinata · ready`). Tapping the orb re-checks, following
+DecentBusking's header (`js/components/header.js`, orb click → `/health`).
+A bare wallet connection makes no IPFS request.
 
 IPFS Desktop's exact-origin CORS allowlist now includes the hosted DLang origin
 with prior origins preserved, following explicit operator restart approval.
@@ -106,9 +138,10 @@ No fake speaker record, vote, gem reward or AI voice was published.
    **Listen to my draft**. Recording is explicit and capped at 15 seconds.
 4. Enter your matching wallet or Ethereum `.eth` credit and self-declared accent/dialect. Native status is
    optional; whitelisted learners are welcome. Confirm own-voice public CC BY
-   consent only if you agree. **Publish word** requests scoped wallet signatures
-   for eligibility, the selected pinning provider, and the exact final record.
-   These are not transactions or cloning permissions.
+   consent only if you agree. **Publish word** follows the ① Record ·
+   ② Listen · ③ Publish steps and asks for two wallet signatures: the public
+   IPFS upload and the exact final record. These are not transactions or
+   cloning permissions.
 5. The byte-verified recording enters the shared rotation as **UNREVIEWED**.
    Hearing another contributor enables clarity thumbs; your thumb replaces
    your previous one. The small information disclosure explains the limits.

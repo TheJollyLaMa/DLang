@@ -28,7 +28,9 @@ async function setup(t,{width=1280,reducedMotion='no-preference',scheduled=false
     window.__walletRequests=[];
     const provider={request:async({method})=>{
       window.__walletRequests.push(method);
-      if(method==='eth_requestAccounts')return[address];
+      // Like MetaMask: eth_accounts is silent and only lists accounts this site was already granted.
+      if(method==='eth_requestAccounts'){sessionStorage.setItem('fixture-wallet-granted','1');return[address];}
+      if(method==='eth_accounts')return sessionStorage.getItem('fixture-wallet-granted')?[address]:[];
       if(method==='eth_chainId')return'0x2105';
       throw Error('Forbidden wallet operation: '+method);
     },on(){},removeListener(){}};
@@ -251,12 +253,26 @@ test('default receiving preview: 7 scenes, desktop keyboard, five labels, fresh 
   assert.equal(await about.locator('details, summary, select').count(),0);
   await page.keyboard.press('Escape');
   await page.locator('decent-header ankh-menu[side="left"] summary').click();
-  await page.locator('decent-header ankh-menu[side="left"] button').click();
+  await page.locator('decent-header ankh-menu[side="left"] button[data-item="admin"]').click();
   assert.equal(await page.locator('#admin-dialog').evaluate(n=>n.open),true);
   await page.keyboard.press('Escape');
   await page.locator('decent-header ankh-menu[side="right"] summary').click();
-  await page.locator('decent-header ankh-menu[side="right"] button').click();
+  await page.locator('decent-header ankh-menu[side="right"] button[data-item="profile"]').click();
   assert.equal(await page.locator('#history-dialog').evaluate(n=>n.open),true);
+  await page.keyboard.press('Escape');
+  // Right ankh: public community calendar falls back to the reviewed file when no host calendar runs.
+  await page.locator('decent-header ankh-menu[side="right"] summary').click();
+  await page.locator('decent-header ankh-menu[side="right"] button[data-item="calendar"]').click();
+  await page.locator('#calendar-dialog[open] .dcal-agenda-item').first().waitFor();
+  assert.match(await page.locator('#dcal-public-agenda').textContent(),/Voice week/i);
+  assert.match(await page.locator('#dcal-public-status').textContent(),/published calendar file/);
+  await page.keyboard.press('Escape');
+  // Left ankh: the admin DCal is view-only until a calendar admin wallet connects.
+  await page.locator('decent-header ankh-menu[side="left"] summary').click();
+  await page.locator('decent-header ankh-menu[side="left"] button[data-item="admin-calendar"]').click();
+  await page.locator('#calendar-admin-dialog[open]').waitFor();
+  await page.waitForFunction(()=>/View only/.test(document.getElementById('dcal-admin-gate').textContent));
+  assert.equal(await page.locator('#dcal-publish').isDisabled(),true);
   await page.keyboard.press('Escape');
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
 });
@@ -309,8 +325,9 @@ test('375px touch pilot fixture: explicit whitelist, language lock, Go, reload, 
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
   await page.locator('#history-open').tap();
   assert.match(await page.locator('#history').textContent(),/1\/84.*The bird/s);
-  assert.deepEqual(await page.evaluate(()=>window.__walletRequests),[]);
-  // Reload creates a fresh session without reconnecting or requesting wallet authority.
+  // Reload silently restores the remembered wallet (eth_accounts, no prompt) and never re-requests authority.
+  assert.deepEqual(await page.evaluate(()=>window.__walletRequests),['eth_accounts','eth_chainId']);
+  assert.match(await page.locator('#wallet-state').textContent(),/Wallet connected/);
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
 });
 test('confirmed pilot Sunday cutoff is visible, timer is capped and Get Ready retains previous FinishLine',async t=>{

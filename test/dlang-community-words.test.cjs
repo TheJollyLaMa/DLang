@@ -140,3 +140,36 @@ test('hosted persistence absent is an explicit 503, not local success; same-orig
   assert.match((await response.json()).error, /Drafts remain local/);
   await assert.rejects(createWordService({ ...f.options, storePath: path.join(__dirname, 'missing-word-dir', 'registry.json') }), /ENOENT/);
 });
+
+test('GitHub Pages origin: exact CORS preflight, unsigned roster eligibility and Pages-bound signatures', async t => {
+  const pages = 'https://thejollylama.github.io';
+  const f = await fixture(t);
+  const service = await createWordService({ ...f.options, origins: [f.options.origin, pages] });
+  const server = createServer({ wordService: service, wordOrigin: f.options.origin, publicOrigins: service.origins });
+  server.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const preflight = await fetch(`${base}/api/words/challenge`, { method: 'OPTIONS', headers: { origin: pages } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), pages);
+  assert.equal((await fetch(`${base}/api/words`, { method: 'OPTIONS', headers: { origin: 'https://evil.example' } })).status, 403);
+  const eligible = await fetch(`${base}/api/words/eligibility?address=${f.wallets[0].address}`, { headers: { origin: pages } });
+  assert.equal(eligible.headers.get('access-control-allow-origin'), pages);
+  assert.deepEqual(await eligible.json(), { address: f.wallets[0].address, eligible: true });
+  const stranger = Wallet.createRandom().address;
+  assert.equal((await (await fetch(`${base}/api/words/eligibility?address=${stranger}`)).json()).eligible, false);
+  assert.equal((await fetch(`${base}/api/words/eligibility?address=nope`)).status, 400);
+  const { hashJSON } = await import('../public/dlang/steward.mjs');
+  const bodyHash = await hashJSON(f.payload);
+  const signed = await fetch(`${base}/api/words/challenge`, { method: 'POST', headers: { origin: pages, 'content-type': 'application/json' },
+    body: JSON.stringify({ address: f.wallets[0].address, action: 'publish', bodyHash, origin: pages }) });
+  const challenge = await signed.json();
+  assert.match(challenge.message, /Origin: https:\/\/thejollylama\.github\.io/);
+  const spoofed = await fetch(`${base}/api/words/challenge`, { method: 'POST', headers: { origin: pages, 'content-type': 'application/json' },
+    body: JSON.stringify({ address: f.wallets[0].address, action: 'publish', bodyHash, origin: f.options.origin }) });
+  assert.equal(spoofed.status, 400);
+  const published = await fetch(`${base}/api/words/submit`, { method: 'POST', headers: { origin: pages, 'content-type': 'application/json' },
+    body: JSON.stringify({ nonce: challenge.nonce, payload: f.payload, signature: await f.wallets[0].signMessage(challenge.message) }) });
+  assert.equal(published.status, 200);
+  assert.equal((await published.json()).records[0].payload.voice.cid, CID);
+});

@@ -12,6 +12,10 @@ export function loadEthers() {
   });
 }
 const emit = detail => window.dispatchEvent(new CustomEvent('decenthead:wallet', { detail }));
+// Remembers only which wallet app was used, never accounts or keys; restore uses eth_accounts (no prompt).
+export const REMEMBER_KEY = 'decenthead:wallet-remembered-v1';
+const remembering = () => config.wallet?.remember !== false;
+const readRemembered = () => { try { return JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null'); } catch { return null; } };
 export class WalletSession {
   constructor({ lookupName } = {}) {
     this.lookupName = lookupName || (async address => (await import('./ens.js')).lookupWalletName(address));
@@ -38,8 +42,43 @@ export class WalletSession {
     const accounts = await provider.request({ method: 'eth_requestAccounts' });
     if (!accounts?.length) throw new Error('Wallet returned no accounts');
     await switchChain(provider, config.chain);
-    const ethers = await loadEthers();
     const chainId = await provider.request({ method: 'eth_chainId' });
+    if (generation !== this.generation) return;
+    const snapshot = await this.attach(provider, accounts, chainId, generation);
+    if (snapshot && remembering()) {
+      const info = this.available().find(item => item.provider === provider)?.info || {};
+      try { localStorage.setItem(REMEMBER_KEY, JSON.stringify({ rdns: info.rdns || '', name: info.name || '' })); } catch { /* storage blocked: no restore */ }
+    }
+    return snapshot;
+  }
+  // Silent reconnect for a wallet this site connected before; never prompts or switches chains.
+  async restore({ wait = 1000 } = {}) {
+    const saved = remembering() ? readRemembered() : null;
+    if (!saved || this.state.connected) return null;
+    if (!this.providers.length) await new Promise(resolve => {
+      const done = () => { clearTimeout(timer); window.removeEventListener('decenthead:providers', done); resolve(); };
+      const timer = setTimeout(done, wait);
+      window.addEventListener('decenthead:providers', done);
+    });
+    const list = this.available();
+    const match = list.find(item => saved.rdns && item.info.rdns === saved.rdns)
+      || list.find(item => saved.name && item.info.name === saved.name) || list[0];
+    if (!match) return null;
+    const generation = this.generation;
+    try {
+      const accounts = await match.provider.request({ method: 'eth_accounts' });
+      const chainId = await match.provider.request({ method: 'eth_chainId' });
+      if (!accounts?.length || BigInt(chainId) !== BigInt(config.chain.chainId)) return null;
+      if (generation !== this.generation || this.state.connected) return null;
+      return await this.attach(match.provider, accounts, chainId, generation);
+    } catch { return null; }
+  }
+  disconnect() {
+    try { localStorage.removeItem(REMEMBER_KEY); } catch { /* nothing remembered */ }
+    this.forget();
+  }
+  async attach(provider, accounts, chainId, generation) {
+    const ethers = await loadEthers();
     if (generation !== this.generation) return;
     this.rawProvider = provider;
     this.browserProvider = new ethers.BrowserProvider(provider, 'any');
