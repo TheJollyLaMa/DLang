@@ -439,14 +439,14 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
     const saved = selected, speaker = $('voice-speaker').value.trim(), draftKey = `${saved.language}:${saved.concept}`;
     if (!speaker || speaker.length > 60) { status('Enter a public speaker credit: your matching ENS .eth name or contributor wallet.'); return; }
     $('voice-publish').disabled = true;
-    let receipt = null;
+    let receipt = saved.receipt || null;
     const unchanged = () => !getBlocked() && $('voice-consent').checked && selected === saved && $('voice-dialog').open;
     try {
       if (getBlocked()) throw Error('Word contributions are unavailable during scored practice or private audio.');
-      if (!communityReady) {
+      if (!communityReady || receipt) {
         status('Connecting to the shared word library…');
         try { await refreshCommunity(); }
-        catch (error) { throw Error(`Shared WORD persistence is unreachable: ${error.message} No upload started.`); }
+        catch (error) { throw Error(`Shared WORD persistence is unreachable: ${error.message} ${receipt ? 'No new upload started.' : 'No upload started.'}`); }
       }
       if (!$('voice-consent').checked) throw Error('Confirm your own voice and public word-recording consent first.');
       if (!rewards) throw Error('Contributor credit verification is unavailable.');
@@ -454,7 +454,7 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
       if (!profile.dialect || profile.dialect.length > 80 || !saved.scene) throw Error('Record in a scene and enter your self-declared accent / dialect.');
       // Roster and credit checks need no signature and run before any irreversible public upload.
       status('Checking the word pilot roster and your public credit…');
-      await words.contributor();
+      const author = await words.contributor();
       await rewards.verifyCredit(speaker);
       if (!unchanged()) throw Error('Contribution or consent changed before upload. Nothing uploaded.');
       const sha256 = await digest(saved.blob);
@@ -464,9 +464,9 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
       } else {
         status('Wallet signature 1 of 2: authorize the public IPFS upload of this recording…');
         receipt = await ipfs.upload(saved.blob, `dlang-${saved.language}-${saved.concept}.${saved.blob.type.split('/')[1]}`, { purpose: 'word' });
-        saved.receipt = receipt;
-        try { await draft('put', draftKey, saved); } catch { /* the in-memory receipt still covers this session */ }
       }
+      saved.receipt = receipt;
+      await draft('put', draftKey, saved);
       status(`Checking the pinned bytes of ${receipt.uri}…`);
       const recovered = await ipfs.read(receipt.cid, MAX_VOICE_BYTES);
       if (recovered.size !== saved.blob.size || await digest(recovered) !== receipt.sha256) {
@@ -479,11 +479,18 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
       const payload = { voice: metadata, profile, scene: saved.scene, consent: 'own-voice-public-word-CC-BY-4.0', createdAt: new Date().toISOString() };
       await validateWordPayload(payload);
       let record = community.find(row => row.payload.voice.cid === receipt.cid);
+      if (record && (record.authorId.toLowerCase() !== author.toLowerCase()
+        || record.payload.voice.language !== saved.language || record.payload.voice.concept !== saved.concept
+        || record.payload.voice.sha256 !== sha256)) {
+        throw Error('This audio is already registered to a different contributor or word. Record a new example.');
+      }
       if (!record) {
         status('Wallet signature 2 of 2: add your word to the shared library…');
         const published = await submitWordAction('publish', payload);
         record = published.records.find(row => row.payload.voice.cid === receipt.cid);
       }
+      if (!record) throw Error('The word library did not confirm this recording. Retry to check whether it was saved.');
+      const publishedVoice = record.payload.voice, publishedProfile = record.payload.profile;
       saved.publishedId = record.id;
       if ($('voice-reward-enroll')) $('voice-reward-enroll').dataset.recordId = record.id;
       let profileWarning = '';
@@ -492,12 +499,12 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
         await draft('put', `profile:${saved.language}`, { speaker, dialect: profile.dialect, nativeSpeakerDeclared: profile.nativeSpeakerDeclared });
       } catch (error) { profileWarning = ` Local profile was not saved: ${error.message}`; }
       const link = document.createElement('a'); link.target = '_blank'; link.rel = 'noopener noreferrer';
-      link.href = `https://github.com/TheJollyLaMa/DLang/issues/new?title=${encodeURIComponent(`Word review: ${saved.language} / ${saved.concept}`)}&body=${encodeURIComponent(`Unreviewed pilot word in rotation.\nAudio: ${receipt.uri}\nSHA-256: ${receipt.sha256}\nSpeaker credit: ${speaker}\nDialect: ${profile.dialect}\nLicense: CC BY 4.0. Native status is self-declared; independent language review pending.`)}`;
+      link.href = `https://github.com/TheJollyLaMa/DLang/issues/new?title=${encodeURIComponent(`Word review: ${saved.language} / ${saved.concept}`)}&body=${encodeURIComponent(`Pilot word recording (${record.review.status}).\nAudio: ${receipt.uri}\nSHA-256: ${receipt.sha256}\nSpeaker credit: ${publishedVoice.speaker}\nDialect: ${publishedProfile.dialect}\nLicense: CC BY 4.0. Native status is self-declared.`)}`;
       link.textContent = 'Send to the steward for review ↗'; $('voice-submission').replaceChildren(link);
-      status(`✓ Public word saved to shared pilot rotation: ${receipt.uri} · UNREVIEWED · ${speaker} · ${profile.dialect}. Tap the word to hear it. No payment or AI consent granted.${profileWarning}`);
+      status(`✓ Public word saved to shared library: ${receipt.uri} · ${record.review.status.toUpperCase()} · ${publishedVoice.speaker} · ${publishedProfile.dialect}. ${record.review.status === 'rejected' ? 'Rejected recordings do not play.' : 'Tap the word to hear it.'} No payment or AI consent granted.${profileWarning}`);
     } catch (error) {
       status(`Publish incomplete: ${error.message} ${receipt
-        ? `Your public upload ${receipt.uri} is remembered on this device; Publish again to finish without re-uploading. No review submission was sent automatically.`
+        ? `Your public upload ${receipt.uri} remains on IPFS; Publish again with this draft to finish without re-uploading. No review submission was sent automatically.`
         : 'Nothing was uploaded; no review submission was sent automatically.'}`);
     }
     finally { $('voice-publish').disabled = !selected; showSteps(); }

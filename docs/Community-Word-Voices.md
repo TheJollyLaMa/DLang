@@ -107,6 +107,14 @@ because public gateways rate-limit fresh content. If final publication fails,
 the public upload remains and the UI says so; it never reports a registered
 contribution.
 
+Retries refresh the registry before requesting another signature. If the
+server saved the word but the response was lost, the same contributor's
+matching recording is recovered without a second publication. The displayed
+credit, dialect and review status come from the saved record, not subsequently
+edited local fields. A CID belonging to another contributor or word is not
+claimed as a successful correction. Receipt-storage errors are surfaced;
+keep the current draft open if browser storage fails.
+
 Opening the voice studio with a connected wallet runs the live shared-IPFS
 health check, and the DecentHead IPFS orb mirrors DLang's own storage status
 (`IPFS · Decent shared Pinata · ready`). Tapping the orb re-checks, following
@@ -198,8 +206,14 @@ Receiving acceptance: `test/dlang-community-words.test.cjs` covers immediate
 learner publication, retained scene/sample hashes, signed action/context
 binding, expiry/replay refusal, durable reload, independent review,
 replaceable thumbs, diversity/weights, open flags and unavailable hosting.
-`test/dlang-community-words-browser.test.cjs` covers simulated word-sized
+`test/dlang-community-words-browser.test.cjs` covers word-sized
 recording/publication, attribution, thumbs, interruption and scored guards.
+Its Pages-origin acceptance uses Chromium's synthetic microphone with native
+MediaRecorder, audio decoding and playback to completion. It exercises wallet
+restore and explicit disconnect, header IPFS status, a gateway 429, receipt
+reuse after reload, recovery after a lost successful publish response, and
+signed admin-calendar publication visible in the public calendar.
 Legacy storage/audio and scene/tutorial browser tests cover retained defaults.
-All browser microphone/audio/signatures are test doubles for disposable
-fixture wallets, never a real person's recording or identity.
+Wallets are disposable fixtures; IPFS and hosted endpoints are isolated test
+services. This is integration evidence, not a production MetaMask signature
+or a real person's public pronunciation submission.

@@ -152,6 +152,10 @@ background tabs. The icon rail opens daily discoveries, curriculum/word map,
 voices and the observation week; Escape closes a panel and returns focus.
 Closing voices stops the session/capture rather than leaving hidden audio running.
 
+Both entry pages use [the DLang favicon](public/dlang/media/favicon.png), a
+64-pixel PNG derived from the steward-supplied `DLang_favicon.webp`. Relative
+URLs keep it working on both the hosted root and the GitHub Pages project path.
+
 Reuse: adapted Busking's icon-tab/edge-panel interaction from
 `css/styles.css` (`#top-ten-tab`, `#top-ten-panel`) at
 `ab7c1dd4a25479d0b8351e42b17b8fac6c7c0221`; inspected its dirty working tree
