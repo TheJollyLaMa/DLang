@@ -234,6 +234,11 @@ and a complete 365-day simulation for both perfect and mixed self-reviews.
 
 ## Community calendar
 
+The left ankh's **Admin** badge shows pending [visual artwork reviews](docs/Artwork-Workflow.md).
+The right ankh's **My Profile → My word voice** separates [ordinary completed plays,
+qualified pilot credits and shared Base voice awards](docs/Community-Word-Voices.md#my-profile--my-word-voice).
+Static Pages uses the hosted DLang service for visual approvals and playback counts.
+
 The right ankh's **📅 Community calendar** shows public DLang events: 📌 IPFS
 pinning campaigns, 🎙 voice weeks and 🤝 community events, all in UTC. A
 pinning campaign lists CIDs, and **📌 Pin with my IPFS** pins them with the
@@ -298,7 +303,9 @@ DLang's vendored copy now goes beyond upstream `DecentHead` in these ways:
   with a silent `eth_accounts`, only on Base. This adapts DecentCanopy's
   restore pattern.
 * The wallet button disconnects and forgets the wallet.
-* The idle status line is empty.
+* The header does not print the connected account/network or IPFS status below
+  the orbs. Hover for details, or open the IPFS orb for the live provider check.
+  Wallet prompts and connection errors remain visible.
 * Ankh menus are configurable (`menus.left` and `menus.right`; events carry `item`).
 * Host-only IPFS mode hides the personal-provider picker.
 Port these upstream before replacing the vendored copy.

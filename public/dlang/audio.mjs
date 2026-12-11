@@ -242,13 +242,27 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
     turnPlayer?.stop();
     if (mediaURL) URL.revokeObjectURL(mediaURL); mediaURL = null;
   }
-  async function playBlob(blob, rewardSession = null) {
+  async function playBlob(blob, rewardSession = null, recordId = null) {
     if (getBlocked() || recorder?.state === 'recording') throw Error('Playback disabled during scored practice, private audio or recording.');
     window.dispatchEvent(new Event('dlang:audio-start'));
     stopPlayer();
     const ownGeneration = generation;
     mediaURL = URL.createObjectURL(blob); player = new Audio(mediaURL);
     const currentPlayer = player;
+    if (recordId) {
+      let interrupted = false;
+      for (const event of ['seeking', 'abort', 'error', 'pause']) currentPlayer.addEventListener(event, () => {
+        if (event !== 'pause' || !currentPlayer.ended) interrupted = true;
+      });
+      currentPlayer.addEventListener('ended', async () => {
+        if (interrupted || !currentPlayer.ended || ownGeneration !== generation) return;
+        const report = { recordId, eventId: crypto.randomUUID(), at: Date.now() };
+        try {
+          await words.completePlayback(report);
+          window.dispatchEvent(new Event('dlang:word-counted'));
+        } catch (error) { if (ownGeneration === generation) status(`Playback finished; count not confirmed: ${error.message}`); }
+      }, { once: true });
+    }
     if (rewardSession) cancelReward = attestWordPlayback({ element: currentPlayer, session: rewardSession, rewards,
       report: message => { if ($('voice-reward-status')) $('voice-reward-status').textContent = message; } });
     currentPlayer.onerror = () => status('This audio cannot be decoded. Try a different voice or record an example.');
@@ -349,7 +363,7 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
           }
           if (current !== generation || getBlocked()) return;
         }
-        await playBlob(new Blob([blob], { type: voice.type }), rewardSession);
+        await playBlob(new Blob([blob], { type: voice.type }), rewardSession, selectedWord.legacy ? null : selectedWord.id);
         const last = communityPrevious.get(key());
         communityPrevious.set(key(), { ...selectedWord,
           consecutivePlays: last?.authorId === selectedWord.authorId ? (last.consecutivePlays || 1) + 1 : 1 });

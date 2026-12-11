@@ -2,8 +2,10 @@
 const { createServer } = require('./index');
 const { createConversationOperator } = require('./services/conversation-operator.cjs');
 const { createWordService } = require('./services/community-words.cjs');
+const { createWordUsage } = require('./services/word-usage.cjs');
 const { createVoiceRewardService } = require('./services/voice-rewards.cjs');
 const { createCalendarService } = require('./services/community-calendar.cjs');
+const { createArtworkReviews } = require('./services/artwork-reviews.cjs');
 const { publicOrigins } = require('./services/cors.cjs');
 const path = require('node:path');
 const { verifyVoiceFunding } = require('./services/voice-pool-verification.cjs');
@@ -24,6 +26,9 @@ function start({ env = process.env, logger = console } = {}) {
       reviewers: JSON.parse(env.DLANG_WORD_REVIEWERS || '[]') })
       .catch(error => { logger.warn(`DLang WORD service disabled: ${error.message}`); return null; })
     : null;
+  const wordUsage = wordService && wordService.then(words => createWordUsage({
+    words, storePath: path.join(path.dirname(env.DLANG_WORD_STORE), 'word-playback-counts.json')
+  })).catch(error => { logger.warn(`DLang playback counts disabled: ${error.message}`); return null; });
   const voiceRewardService = env.DLANG_VOICE_REWARD_STORE && env.DLANG_VOICE_FUNDING_MANIFEST && wordService
     ? Promise.resolve(wordService).then(async words => createVoiceRewardService({
       storePath: env.DLANG_VOICE_REWARD_STORE, origin: env.DLANG_WORD_ORIGIN, words, ensProvider,
@@ -34,15 +39,21 @@ function start({ env = process.env, logger = console } = {}) {
     : null;
   // The calendar lives beside the word store on the same durable disk unless set explicitly.
   const calendarStore = env.DLANG_CALENDAR_STORE || (env.DLANG_WORD_STORE ? path.join(path.dirname(env.DLANG_WORD_STORE), 'community-calendar.json') : '');
+  const admins = env.DLANG_CALENDAR_ADMINS ? env.DLANG_CALENDAR_ADMINS.split(',').map(value => value.trim()).filter(Boolean)
+    : require('./public/dlang/calendar-admins.json').admins;
+  const artworkReviews = calendarStore && origins.length
+    ? createArtworkReviews({ storePath: path.join(path.dirname(calendarStore), 'artwork-visual-reviews.json'),
+      library: require('./public/dlang/scene-library.json'), admins })
+      .catch(error => { logger.warn(`DLang artwork reviews disabled: ${error.message}`); return null; })
+    : null;
   const calendarService = calendarStore && origins.length
     ? createCalendarService({ storePath: calendarStore, origins,
-      admins: env.DLANG_CALENDAR_ADMINS ? env.DLANG_CALENDAR_ADMINS.split(',').map(value => value.trim()).filter(Boolean)
-        : require('./public/dlang/calendar-admins.json').admins,
+      admins,
       seed: require('./public/dlang/community-calendar.json') })
       .catch(error => { logger.warn(`DLang community calendar disabled: ${error.message}`); return null; })
     : null;
   const server = createServer({
-    wordService, voiceRewardService, calendarService, wordOrigin: env.DLANG_WORD_ORIGIN, publicOrigins: origins.length ? origins : undefined,
+    wordService, wordUsage, voiceRewardService, calendarService, artworkReviews, wordOrigin: env.DLANG_WORD_ORIGIN, publicOrigins: origins.length ? origins : undefined,
     conversationService: conversation.service,
     conversationOrigins: conversation.allowedOrigins,
     conversationLivekitOrigin: conversation.livekitOrigin || undefined

@@ -191,7 +191,12 @@ async function createVoiceRewardService({ storePath, origin, roster, words, ensP
       startAuthorization: session.authorization, completionAuthorization: authorization });
     await save(next); return { outcome: 'qualified', receiptId: session.id, authoritativeCredits: next.receipts.length };
   }
-  return { list, challenge: body => serialize(() => challenge(body)), submit: body => serialize(() => submit(body)) };
+  function credits(address) {
+    const author = wallet(address), counts = {};
+    for (const row of state.receipts) if (row.contributor === author) counts[row.recordId] = (counts[row.recordId] || 0) + 1;
+    return { author, counts, week: list().week };
+  }
+  return { list, credits, challenge: body => serialize(() => challenge(body)), submit: body => serialize(() => submit(body)) };
 }
 
 async function handleVoiceRewardRequest(req, res, service, origin) {
@@ -201,6 +206,9 @@ async function handleVoiceRewardRequest(req, res, service, origin) {
   if (!service) { send(503, { error: 'Voice rewards are not funded and verified on this host. No earnings are claimed.' }); return true; }
   try {
     if (pathname === '/api/voice-rewards' && req.method === 'GET') { send(200, service.list()); return true; }
+    if (pathname === '/api/voice-rewards/credits' && req.method === 'GET') {
+      send(200, service.credits(new URL(req.url, 'http://localhost').searchParams.get('address'))); return true;
+    }
     if (req.method !== 'POST' || !['/api/voice-rewards/challenge', '/api/voice-rewards/submit'].includes(pathname)) throw Error('Unsupported reward operation.');
     if (req.headers.origin !== origin || req.headers['sec-fetch-site'] && !['same-origin', 'none'].includes(req.headers['sec-fetch-site'])
       || !req.headers['content-type']?.startsWith('application/json')) throw Error('Same-origin JSON request required.');

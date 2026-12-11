@@ -4,6 +4,9 @@ import solc from 'solc';
 import ganache from 'ganache';
 import { BrowserProvider, ContractFactory, id, parseEther } from 'ethers';
 import { compileContract } from './ommm-artifact.mjs';
+import * as ethers from 'ethers';
+import { confirmedVoiceAwards } from '../public/dlang/voice-profile.mjs';
+import { BASE_USDC } from '../public/dlang/ommm.mjs';
 
 const ommmArtifact = compileContract('Ommm');
 const voiceArtifact = compileContract('DLangOmmmVoicePool');
@@ -83,13 +86,24 @@ test('voice weeks are owner-scheduled, budget-reserved, and settle exact rewards
   await assert.rejects(() => f.voice.connect(f.signers[1]).settleWeek(weekId, recipients, [half, half], evidence));
 
   await f.advance(61);
-  await mined(f.voice.settleWeek(weekId, recipients, [half, half], evidence));
+  const receipt = await mined(f.voice.settleWeek(weekId, recipients, [half, half], evidence));
   assert.equal(await f.ommm.balanceOf(recipients[0]), half);
   assert.equal(await f.ommm.balanceOf(recipients[1]), half);
   assert.equal(await f.voice.reservedBudget(), 0n);
   assert.equal(await f.voice.scheduledWeeks(weekId).then(week => week.settled), true);
   assert.equal(await f.ommm.previewRedeem(parseEther('1')), 100n);
   await assert.rejects(() => f.voice.settleWeek(weekId, recipients, [half, half], id('again')));
+  const deployment = { format: 'dlang-ommm-v1', chainId: 8453, funded: true, asset: BASE_USDC, contract: f.ommm.target,
+    runtimeCodeHash: ethers.keccak256(await f.provider.getCode(f.ommm.target)),
+    pools: { voice: { contract: f.voice.target, runtimeCodeHash: ethers.keccak256(await f.provider.getCode(f.voice.target)) } },
+    transactions: { 'deploy-voice': { blockNumber: (await f.voice.deploymentTransaction().wait()).blockNumber } } };
+  const awards = address => confirmedVoiceAwards({ provider: f.provider, address }, deployment, ethers);
+  const pending = await awards(recipients[0]);
+  assert.equal(pending.unsettled, true); assert.equal(pending.total, 0n, 'unconfirmed settlement is not a payment');
+  await f.advance(1); await f.advance(1);
+  assert.deepEqual(await awards(recipients[0]), { block: receipt.blockNumber, unsettled: false, total: half,
+    receipts: [{ weekId, units: half, transactionHash: receipt.hash }] });
+  assert.equal((await awards(f.addresses[0])).total, 0n, 'other contributors and other pools excluded');
 });
 
 test('empty weeks carry the budget forward for a later scheduled week', async t => {

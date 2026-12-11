@@ -64,6 +64,27 @@ test('authorization binds wallet, purpose, payload and origin, expires, and cann
   f.expire(); await assert.rejects(f.service.submit(expired), /expired/);
 });
 
+test('anonymous completions survive restart, deduplicate retries, expire and stay scoped to the recording author', async t => {
+  const { createWordUsage } = require('../services/word-usage.cjs');
+  const f = await fixture(t), record = (await f.submit(0, 'publish', f.payload)).records[0];
+  const storePath = f.options.storePath + '.usage';
+  t.after(() => fs.rm(storePath, { force: true }));
+  let at = Date.now();
+  const make = () => createWordUsage({ words: f.service, now: () => at, storePath });
+  let usage = await make();
+  const data = { recordId: record.id, eventId: crypto.randomUUID(), at };
+  assert.equal(usage.profile(f.wallets[0].address).recordings[0].completions, 0);
+  await Promise.all([usage.complete(data), usage.complete(data)]);
+  usage = await make();
+  await usage.complete(data);
+  await usage.complete({ ...data, eventId: crypto.randomUUID() });
+  await assert.rejects(usage.complete({ ...data, recordId: 'c'.repeat(64) }), /Unknown recording/);
+  assert.deepEqual(usage.profile(f.wallets[1].address).recordings, []);
+  at += 300001;
+  await assert.rejects(usage.complete(data), /expired/);
+  assert.deepEqual(usage.profile(f.wallets[0].address).recordings, [{ id: record.id, concept: 'chair', language: 'en', publishedAt: record.publishedAt, completions: 2 }]);
+});
+
 test('clarity thumbs replace rather than accrue; no self-feedback, self-review, or flag closure', async t => {
   const f = await fixture(t);
   const record = (await f.submit(0, 'publish', f.payload)).records[0];

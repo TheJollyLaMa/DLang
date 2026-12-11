@@ -58,7 +58,7 @@ test('scene hearing exposes compact WORD flow; fixture recording publishes unrev
       async decodeAudioData() { return { duration: .25 }; }
       async close() {}
     };
-    window.Audio = class {
+    window.Audio = class extends EventTarget {
       async play() { window.__played = true; }
       pause() { window.__paused++; }
     };
@@ -137,24 +137,29 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   const roster = { format: 'dlang-reviewed-pilot-roster', version: 1, authorization: false, maximumEntrants: 8,
     members: [{ label: 'fixture author', walletAddress: author.address }] };
   const seed = JSON.parse(await fs.readFile(path.join(__dirname, '../public/dlang/community-calendar.json'), 'utf8'));
+  const wordService = await createWordService({ storePath, origin: HOSTED, origins: [HOSTED, PAGES], roster });
+  const library = require('../public/dlang/scene-library.json'), candidate = library.concepts.lamp[0];
   const server = createServer({ publicOrigins: [HOSTED, PAGES], wordOrigin: HOSTED,
-    wordService: createWordService({ storePath, origin: HOSTED, origins: [HOSTED, PAGES], roster }),
+    wordService, wordUsage: require('../services/word-usage.cjs').createWordUsage({ storePath: `${storePath}.usage`, words: wordService }),
+    artworkReviews: require('../services/artwork-reviews.cjs').createArtworkReviews({ storePath: `${storePath}.art`,
+      admins: [author.address], library: { ...library, concepts: { lamp: [candidate] } } }),
     calendarService: createCalendarService({ storePath: calendarPath, admins: [author.address], origins: [HOSTED, PAGES], seed }) });
   server.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   t.after(async () => {
     await browser.close(); await new Promise(resolve => server.close(resolve));
-    for (const file of [storePath, `${storePath}.pending`, calendarPath]) await fs.rm(file, { force: true });
+    for (const file of [storePath, `${storePath}.pending`, `${storePath}.usage`, `${storePath}.art`, calendarPath]) await fs.rm(file, { force: true });
   });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', permissions: ['microphone'] });
   const external = [], signed = [], uploads = [];
-  let gatewayReady = false, bytes, dropPublishResponse = true;
+  let gatewayReady = false, bytes, dropPublishResponse = true, dropCountResponse = true, corruptPreview = true;
   const cors = { 'access-control-allow-origin': '*' };
   const types = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === PAGES && url.pathname.startsWith('/DLang/')) {
+      if (corruptPreview && url.pathname.endsWith(candidate.image.path)) return route.fulfill({ body: 'wrong bytes' });
       const file = path.join(__dirname, '../public', decodeURIComponent(url.pathname.slice('/DLang/'.length)) || 'index.html');
       try { return await route.fulfill({ body: await fs.readFile(file), contentType: types[path.extname(file)] || 'application/octet-stream' }); }
       catch { return route.fulfill({ status: 404, body: 'missing' }); }
@@ -164,6 +169,10 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
       const response = await route.fetch({ url: base + url.pathname + url.search });
       if (dropPublishResponse && url.pathname === '/api/words/submit' && response.ok()) {
         dropPublishResponse = false;
+        return route.abort('failed');
+      }
+      if (dropCountResponse && url.pathname === '/api/words/usage' && route.request().method() === 'POST' && response.ok()) {
+        dropCountResponse = false;
         return route.abort('failed');
       }
       return route.fulfill({ response });
@@ -205,6 +214,7 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
     window.__ended = 0;
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = async function () {
+      window.__currentMedia = this;
       this.addEventListener('ended', () => { window.__ended++; }, { once: true });
       await play.call(this);
       window.__played++;
@@ -232,6 +242,8 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   assert.equal(await page.locator('decent-header wallet-connect #status').textContent(), '', 'idle header carries no "Connect only when you choose" line');
   await page.locator('decent-header wallet-connect #connect').click();
   await page.waitForFunction(() => document.getElementById('wallet-state').textContent.includes('Wallet connected'));
+  assert.equal(await page.locator('decent-header wallet-connect #status').textContent(), '', 'connecting does not add an account caption');
+  assert.match(await page.locator('decent-header wallet-connect #connect').getAttribute('title'), /Base/);
 
   await openTool(page, 'library');
   const lamp = await page.evaluate(async () => {
@@ -251,9 +263,9 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   await openLamp();
   assert.match(await page.locator('#voice-title').textContent(), /lamp/i);
   // Opening the studio with a connected wallet runs the live shared-IPFS check and lights the header orb.
-  const orbLabel = () => page.locator('decent-header ipfs-status').evaluate(node => node.shadowRoot.querySelector('#label').textContent);
-  for (let i = 0; i < 50 && !(await orbLabel()).includes('ready'); i++) await page.waitForTimeout(100);
-  assert.equal(await orbLabel(), 'IPFS · Decent shared Pinata · ready');
+  const ipfsOrb = page.locator('decent-header ipfs-status');
+  await page.locator('decent-header ipfs-status[title="IPFS · Decent shared Pinata · ready"]').waitFor();
+  assert.equal(await ipfsOrb.locator('#label').count(), 0, 'live IPFS status has no caption below the orb');
   await page.waitForFunction(() => /① Record/.test(document.getElementById('voice-status').textContent));
 
   await page.fill('#voice-speaker', author.address);
@@ -306,6 +318,21 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   await page.waitForFunction(() => /Midwest US English.*unreviewed/.test(document.getElementById('audio-status').textContent));
   await page.waitForFunction(() => window.__ended > 0);
   assert.ok(await page.evaluate(() => window.__played) > 0, 'the real recorded WebM decodes and plays to completion');
+  const profile = () => fetch(`${base}/api/words/usage?address=${author.address}`).then(r => r.json());
+  await page.waitForFunction(async address => (await (await fetch(`https://dlang-stewards.onrender.com/api/words/usage?address=${address}`)).json()).recordings[0].completions === 1, author.address);
+  await page.evaluate(() => { window.__played = 0; });
+  await page.click('#library-word');
+  await page.waitForFunction(() => window.__played === 1); await page.evaluate(() => window.__currentMedia.pause());
+  await page.click('#library-word');
+  await page.waitForFunction(() => window.__ended === 2);
+  await page.locator('decent-header ankh-menu[side="right"] summary').click();
+  await page.locator('decent-header ankh-menu [data-item="profile"]').click();
+  await page.getByText('2 completed across 1 published recordings', { exact: false }).waitFor();
+  assert.match(await page.locator('[data-voice-profile="records"]').textContent(), /lamp \(en\).*2 completed/);
+  await page.getByText(/Unavailable: Voice rewards are not funded/).waitFor();
+  assert.equal((await profile()).recordings[0].completions, 2, 'draft preview and interrupted playback excluded');
+  assert.equal(dropCountResponse, false, 'a lost count response did not duplicate the report');
+  await page.keyboard.press('Escape');
 
   // Admin DCal (left ankh) publishes to the hosted calendar from Pages; the right ankh shows it.
   await page.locator('decent-header ankh-menu[side="left"] summary').click();
@@ -328,10 +355,53 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   assert.match(await page.locator('#dcal-public-agenda').textContent(), /Pin the lamp voices/);
   assert.equal(signed.length, 3);
   await page.keyboard.press('Escape');
+  const badge = page.locator('decent-header ankh-menu[side="left"] .badge');
+  assert.equal(await badge.textContent(), '1');
+  await page.locator('decent-header ankh-menu[side="left"] summary').click();
+  await page.locator('decent-header ankh-menu [data-item="admin"]').click();
+  await page.getByText(/Preview unavailable: Image does not match/).waitFor();
+  assert.equal(await page.locator('[data-review="approve"]').isDisabled(), true);
+  corruptPreview = false;
+  await page.keyboard.press('Escape'); await page.click('#admin-open');
+  await page.locator('[data-review="image"]').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('[data-review="image"]').evaluate(img => img.naturalWidth > 0), true);
+  await page.click('[data-review="approve"]');
+  await page.getByText('No pending visual reviews.').waitFor();
+  assert.equal(await badge.isVisible(), false);
+  assert.match(signed.at(-1), /visual approval only/);
+  await page.keyboard.press('Escape');
   await page.locator('decent-header wallet-connect #connect').click();
   await page.reload();
   await page.locator('#voice-language option[value="en"]').waitFor({ state: 'attached' });
   assert.deepEqual(await page.evaluate(() => window.__walletRequests), [], 'explicit disconnect disables restoration');
+  await page.click('#history-open');
+  assert.equal(await page.locator('[data-voice-profile="records"]').textContent(), '');
+  assert.match(await page.locator('[data-voice-profile="paid"]').textContent(), /Connect your contributor wallet/);
+  // Resolve the old wallet last; neither its signed credits nor its payment receipt may leak into the new view.
+  await page.evaluate(async () => {
+    const { mountVoiceProfile } = await import('./dlang/voice-profile.mjs');
+    let address = 'author-a', unblock;
+    const wait = new Promise(resolve => { unblock = resolve; });
+    const refresh = mountVoiceProfile({ root: document.getElementById('voice-profile'), getWallet: () => ({ connected: true, address }),
+      words: { usage: async author => {
+        if (author === 'author-a') await wait;
+        return { author, since: '2026-12-01', recordings: [{ id: 'b'.repeat(64), concept: author, language: 'en', publishedAt: '2026-12-01', completions: 7 }] };
+      } },
+      rewards: { credits: async author => {
+        if (author === 'author-a') await wait;
+        return { author, counts: { ['b'.repeat(64)]: 3 }, week: { start: '2026-11-16' } };
+      } },
+      awards: async wallet => {
+        if (wallet.address === 'author-a') await wait;
+        return { paid: wallet.address === 'author-a' ? '111' : '2.000000000000000001', block: 12345, unsettled: true,
+          receipts: [{ paid: '2.000000000000000001', transactionHash: `0x${'a'.repeat(64)}` }] };
+      } });
+    const old = refresh(); address = 'author-b'; await refresh(); unblock(); await old;
+  });
+  assert.match(await page.locator('[data-voice-profile="records"]').textContent(), /author-b.*7 completed · 3 pilot credits/);
+  assert.match(await page.locator('[data-voice-profile="paid"]').textContent(), /^2\.000000000000000001 Ommm/);
+  assert.match(await page.locator('[data-voice-profile="due"]').textContent(), /no verified individual amount/);
+  assert.equal(await page.locator('[data-voice-profile="receipts"] a').getAttribute('href'), `https://basescan.org/tx/0x${'a'.repeat(64)}`);
   assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
 });

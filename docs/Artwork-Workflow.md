@@ -10,6 +10,25 @@ per week, never below a 150-credit balance reserve, no top-ups). Nothing is
 approved automatically: library photos are candidates to pick from for this
 reviewed import workflow, not lesson artwork.
 
+### Left ankh: visual review
+
+Connect a calendar-admin wallet and open **☥ → Admin → Artwork review**.
+The badge counts draft images without a visual approval for their current
+ID and full-image SHA-256. Select a version, inspect the full-size image,
+and choose **Sign visual approval**. DLang checks its byte length and digest
+before enabling the button; a missing or changed image cannot be approved.
+The Pages build submits to the hosted `/api/artwork-reviews`. The service
+recovers the signer against the configured admins and exact request origin,
+and clears the task only after a durable write. A replacement image hash
+requires another review. The calendar and WORD pilot grant no settlement authority.
+
+For monthly batch preparation the operator can retrieve the matching entry
+from `artwork-visual-reviews.json` beside the calendar store. Retain the ID,
+hash, origin, signature, reviewer and timestamp as evidence of who reviewed
+the **source image**. Check any exported crops/PNG variants before recording
+their visual approval. This does not certify derivatives, language, rights,
+recognition or budget, and it never edits the lesson catalog.
+
 The steward reports 625 credits per month on the existing Runway web plan.
 Those credits can supply a manually generated 12-image batch for this import
 workflow, subject to the batch's approved cap; they are not a verified API

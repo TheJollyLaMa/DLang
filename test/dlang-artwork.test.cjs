@@ -5,6 +5,33 @@ const {deflateSync} = require('node:zlib');
 const {chromium} = require('playwright');
 const {createServer} = require('../index');
 
+test('visual approvals authorize one exact full image, persist idempotently and become pending again on replacement', async t => {
+  const { Wallet } = require('ethers'), { tmpdir } = require('node:os'), path = require('node:path'), fs = require('node:fs/promises');
+  const { createArtworkReviews } = require('../services/artwork-reviews.cjs');
+  const { visualApprovalMessage } = await import('../public/dlang/art-review.mjs');
+  const library = structuredClone(require('../public/dlang/scene-library.json'));
+  const admin = Wallet.createRandom(), other = Wallet.createRandom(), origin = 'http://localhost';
+  const storePath = path.join(tmpdir(), `art-review-${admin.address}.json`);
+  t.after(() => fs.rm(storePath, { force: true }));
+  const make = () => createArtworkReviews({ library, admins: [admin.address], storePath });
+  let svc = await make();
+  assert.equal(svc.list(other.address).canReview, false);
+  const pending = svc.list(admin.address).pending, item = pending[0], sha256 = item.image.sha256;
+  const message = visualApprovalMessage(origin, item.id, sha256);
+  const body = { id: item.id, sha256, signature: await admin.signMessage(message) };
+  await assert.rejects(svc.approve(body, 'https://other.example'), /admin signature/);
+  await assert.rejects(svc.approve({ ...body, signature: await other.signMessage(message) }, origin), /admin signature/);
+  await Promise.all([svc.approve(body, origin), svc.approve(body, origin)]);
+  assert.equal(svc.list(admin.address).pending.length, pending.length - 1);
+  svc = await make();
+  assert.ok(!svc.list(admin.address).pending.some(row => row.id === item.id));
+  assert.equal(JSON.parse(await fs.readFile(storePath)).length, 1);
+  library.concepts[item.concept][0].image.sha256 = 'a'.repeat(64);
+  svc = await make();
+  assert.equal(svc.list(admin.address).pending.length, pending.length);
+  await assert.rejects(svc.approve(body, origin), /changed/);
+});
+
 function crc32(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
