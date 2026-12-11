@@ -53,20 +53,29 @@ export function nextCommunityWord(records, language, concept, previous = null, r
 }
 
 export function createWordClient({ signer, request = fetch, origin = globalThis.location?.origin, base = apiBase() }) {
-  async function call(path, body) {
+  async function call(path, body, retryNetwork = false) {
     let response;
     try {
       response = await request(`${base}/api/words${path}`, {
         ...(body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
-        signal: AbortSignal.timeout(20000)
+        credentials: 'omit', signal: AbortSignal.timeout(20000)
       });
-    } catch (error) { throw Error(`Cannot reach the word library at ${base || 'this site'} (${error.message}).`); }
+    } catch (error) {
+      if (retryNetwork) return call(path, body);
+      throw Error(`Cannot reach the word library at ${base || 'this site'} (${error.message}).`);
+    }
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw Error(result.error || `Word community HTTP ${response.status}`);
     return result;
   }
   return {
     list: () => call(''),
+    usage: address => call(`/usage?address=${encodeURIComponent(address)}`),
+    async completePlayback(report) {
+      const result = await call('/usage', report, true);
+      if (result.counted !== true) throw Error('Playback count receipt unavailable.');
+      return result;
+    },
     // Checks the hosted roster for the connected wallet; no signature.
     async contributor() {
       const address = await (await signer()).getAddress();

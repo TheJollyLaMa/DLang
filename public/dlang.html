@@ -118,6 +118,16 @@
   <img id="identity-banner" class="profile-banner" alt="Your profile banner" hidden>
   <div class="identity-heading"><img id="identity-image" src="./dlang/art/rabbit.svg" alt="Your profile avatar" width="96" height="96" referrerpolicy="no-referrer"><div><h3 id="identity-title">Your observation notebook</h3><p id="identity-wallet">Guest notebook</p><p id="identity-links"></p></div></div>
   <div id="personal-stats" class="personal-stats" aria-label="Your practice statistics"></div><p class="quiet">Actual self-review activity saved in this browser. Not verified speech accuracy or financial results.</p>
+  <section id="voice-profile" class="history-section" aria-labelledby="voice-profile-title">
+    <p class="eyebrow">MY CONTRIBUTIONS</p><h3 id="voice-profile-title">My word voice · playback &amp; earnings</h3>
+    <dl><dt>Completed plays</dt><dd data-voice-profile="plays" role="status"></dd>
+    <dt>Qualified practice credits</dt><dd data-voice-profile="credits" role="status"></dd>
+    <dt>Ommm due · scheduled weeks</dt><dd data-voice-profile="due" role="status"></dd>
+    <dt>Ommm paid · Base voice pool</dt><dd data-voice-profile="paid" role="status"></dd></dl>
+    <ul data-voice-profile="receipts"></ul><ul data-voice-profile="records"></ul>
+    <p class="quiet">Completed plays are browser reports, including your own and repeats, not unique learners. Older plays were not counted. Only separately qualified practice can earn credit; payments settle by contributor and week, not by word.</p>
+    <button type="button" data-voice-profile="refresh">Refresh voice activity</button>
+  </section>
   <section id="ommm-profile" class="history-section" aria-labelledby="ommm-title">
     <h3 id="ommm-title">My Ommm gems · Base</h3>
     <label>Pool version <select data-ommm="version"><option value="original" selected>Ommm · shared Base token</option><option value="staircase">Staircase Ommm · retired prototype</option></select></label>
@@ -224,7 +234,14 @@
 <p id="dcal-admin-status" role="status"></p>
 <details class="dcal-info"><summary aria-label="About the admin calendar">ⓘ</summary><p>Publishing signs a hash of the exact public calendar; the hosted DLang service checks the signature against the calendar admin list (public/dlang/calendar-admins.json, or DLANG_CALENDAR_ADMINS on the host). Drafts never leave this device. Export writes the public entries as community-calendar.json for a reviewed pull request, which keeps the calendar readable when the host is asleep.</p></details>
 </dialog>
-<dialog id="admin-dialog"><h2>Pilot administration</h2><p>This panel grants no authority. A connected or whitelisted wallet is not an administrator or settlement authorization.</p><p>Scheduled preview: first Monday November 16, 2026 at 09:00 through Sunday November 22 at 18:00 America/New_York; repeats weekly at those local times. Tuesday–Sunday open at midnight. Enrollment closes Monday at 09:00. No funded/active contest is implied.</p><p>Explicit configuration lives in <code>public/dlang/round.json</code>: IANA timezone, cutoff instant, eight offset-bearing day boundaries, recurrence, concept policy, unique round id and level 1. Missing/invalid configuration makes the round unavailable. No browser control activates payments.</p><pre id="admin-config"></pre><p>Reviewed pilot-snapshot checks are read-only and fail closed. No private roster is bundled or published. If the snapshot is unavailable, study remains accessible; pilot enrollment is unavailable. This is not a live contributor-registry connection.</p><button data-close>Close</button></dialog>
+<dialog id="admin-dialog"><h2>Pilot administration</h2>
+<section id="art-review" aria-labelledby="art-review-title"><p class="eyebrow">PENDING TASKS</p>
+<h3 id="art-review-title">Artwork review <span class="task-count" data-review="count" hidden></span></h3>
+<p data-review="receipt" role="status"></p><p data-review="status" role="status"></p><div data-review="work" hidden>
+<label>Draft to inspect <select data-review="choice"></select></label>
+<img data-review="image" alt="" hidden><button type="button" data-review="approve" disabled>Sign visual approval</button>
+</div></section>
+<p>This panel grants no authority. A connected or whitelisted wallet is not an administrator or settlement authorization.</p><p>Scheduled preview: first Monday November 16, 2026 at 09:00 through Sunday November 22 at 18:00 America/New_York; repeats weekly at those local times. Tuesday–Sunday open at midnight. Enrollment closes Monday at 09:00. No funded/active contest is implied.</p><p>Explicit configuration lives in <code>public/dlang/round.json</code>: IANA timezone, cutoff instant, eight offset-bearing day boundaries, recurrence, concept policy, unique round id and level 1. Missing/invalid configuration makes the round unavailable. No browser control activates payments.</p><pre id="admin-config"></pre><p>Reviewed pilot-snapshot checks are read-only and fail closed. No private roster is bundled or published. If the snapshot is unavailable, study remains accessible; pilot enrollment is unavailable. This is not a live contributor-registry connection.</p><button data-close>Close</button></dialog>
 <script defer src="./dlang/vendor/livekit-client-2.24.0.umd.js"></script>
 <script type="module" src="./dlang/app.mjs"></script>
 </body>

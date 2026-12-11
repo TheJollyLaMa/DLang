@@ -110,14 +110,13 @@ export class WalletConnect extends HTMLElement {
     select.hidden = available.length < 2 || state.connected;
     connect.disabled = !state.connected && (this.connecting || !available.length);
     connect.setAttribute('aria-label', state.connected ? 'Disconnect wallet' : 'Connect wallet');
-    connect.title = state.connected ? `${state.ensName || state.address} · click to disconnect this dapp` : available.length ? 'Connect wallet' : 'No injected wallet detected';
+    connect.title = state.connected ? `${state.ensName || state.address} · ${chainName(state.chainId)} · click to disconnect this dapp` : available.length ? 'Connect wallet' : 'No injected wallet detected';
     connect.setAttribute('aria-pressed', String(state.connected));
     const mobile = root.querySelector('#mobile');
     mobile.hidden = !!available.length;
     mobile.href = `https://metamask.app.link/dapp/${location.host}${location.pathname}${location.search}${location.hash}`;
-    root.querySelector('#status').textContent = state.connected
-      ? `${state.ensName || `${state.address.slice(0, 6)}…${state.address.slice(-4)}`} · ${chainName(state.chainId)}`
-      : this.connecting ? 'Check your wallet…' : available.length ? '' : 'No injected wallet detected.';
+    root.querySelector('#status').textContent = !state.connected && this.connecting ? 'Check your wallet…'
+      : !state.connected && !available.length ? 'No injected wallet detected.' : '';
     root.querySelector('.identity-note').textContent = state.ensStatus === 'unavailable' ? 'ENS unavailable · showing address' : '';
     setRing(root, '', state.connected ? 'connected' : 'idle');
     const path = root.querySelector('textPath');

@@ -16,6 +16,8 @@ export class AnkhMenu extends HTMLElement {
         color:var(--dh-accent,#7af0c6); font:30px/1 system-ui;
         text-shadow:0 0 7px currentColor; box-shadow:0 0 14px var(--dh-accent-2,#8d7cf7); }
       summary::-webkit-details-marker { display:none; }
+      .badge { position:absolute; top:-.4em; right:-.6em; border-radius:1em; padding:.2em .45em;
+        background:#e7bc82; color:#112a30; font:700 12px/1 system-ui; text-shadow:none; }
       summary:hover, details[open] summary { box-shadow:0 0 20px var(--dh-accent,#7af0c6); }
       summary:focus-visible, button:focus-visible { outline:2px solid var(--dh-accent,#7af0c6); outline-offset:4px; }
       .options { position:absolute; top:calc(100% + 10px); ${profile ? 'right' : 'left'}:0; min-width:200px; padding:6px;
@@ -25,7 +27,7 @@ export class AnkhMenu extends HTMLElement {
         color:var(--dh-text,#eef8ff); font:600 14px system-ui; text-align:left; cursor:default; }
       button:hover { background:color-mix(in srgb,var(--dh-accent,#7af0c6) 12%,transparent); }
       @media(max-width:600px) { summary { width:30px; height:30px; font-size:23px; } }
-      </style><details><summary role="button" aria-label="${profile ? 'Profile' : 'Admin'} menu" aria-expanded="false" aria-controls="options">☥</summary>
+      </style><details><summary role="button" aria-label="${profile ? 'Profile' : 'Admin'} menu" aria-expanded="false" aria-controls="options">☥<span class="badge" hidden></span></summary>
       <div class="options" id="options">${items.map(item => `<button type="button" data-item="${escapeHTML(item.id)}">${escapeHTML(item.label)}</button>`).join('')}</div></details>`;
     const details = this.shadowRoot.querySelector('details');
     const summary = this.shadowRoot.querySelector('summary');
@@ -42,6 +44,17 @@ export class AnkhMenu extends HTMLElement {
       if (event.key === 'Escape' && details.open) { details.open = false; summary.focus(); event.stopPropagation(); }
     });
     document.addEventListener('pointerdown', this.closeOutside);
+  }
+  setAdminCount(count) {
+    if (this.getAttribute('side') !== 'left') return;
+    const badge = this.shadowRoot.querySelector('.badge');
+    badge.hidden = !count; badge.textContent = count ? String(count) : '';
+    this.shadowRoot.querySelector('summary').setAttribute('aria-label', count ? `Admin menu, ${count} pending tasks` : 'Admin menu');
+    const admin = this.shadowRoot.querySelector('[data-item="admin"]');
+    if (admin) {
+      admin.dataset.label ||= admin.textContent;
+      admin.textContent = admin.dataset.label + (count ? ` (${count})` : '');
+    }
   }
   disconnectedCallback() { document.removeEventListener('pointerdown', this.closeOutside); }
 }

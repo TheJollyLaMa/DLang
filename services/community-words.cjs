@@ -116,23 +116,28 @@ async function createWordService({ storePath, origin, origins = [origin], roster
   } };
 }
 
-async function handleWordRequest(req, res, service, origins) {
+async function handleWordRequest(req, res, service, origins, usage) {
   const allowed = Array.isArray(origins) ? origins : [origins];
   const pathname = new URL(req.url, 'http://localhost').pathname;
   if (!pathname.startsWith('/api/words')) return false;
   const send = (status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (!service) { send(503, { error: 'Community WORD persistence is not configured on this host. Drafts remain local; no shared publication, votes or rewards are claimed.' }); return true; }
   try {
+    if (pathname === '/api/words/usage') {
+      if (!usage) { send(503, { error: 'Shared playback counters unavailable.' }); return true; }
+      if (req.method === 'GET') { send(200, usage.profile(new URL(req.url, 'http://localhost').searchParams.get('address'))); return true; }
+    }
     if (pathname === '/api/words' && req.method === 'GET') { send(200, service.list()); return true; }
     if (pathname === '/api/words/eligibility' && req.method === 'GET') {
       send(200, service.eligibility(new URL(req.url, 'http://localhost').searchParams.get('address') || '')); return true;
     }
-    if (req.method !== 'POST' || !['/api/words/challenge', '/api/words/submit'].includes(pathname)) { send(405, { error: 'Unsupported WORD endpoint.' }); return true; }
+    if (req.method !== 'POST' || !['/api/words/challenge', '/api/words/submit', '/api/words/usage'].includes(pathname)) { send(405, { error: 'Unsupported WORD endpoint.' }); return true; }
     if (!allowed.includes(req.headers.origin) || req.headers['content-type'] !== 'application/json') throw Error('Allowed-origin JSON authorization required.');
     const chunks = []; let size = 0;
-    for await (const chunk of req) { size += chunk.length; if (size > 256 * 1024) throw Error('Word request exceeds limit.'); chunks.push(chunk); }
+    for await (const chunk of req) { size += chunk.length; if (size > (pathname.endsWith('/usage') ? 512 : 256 * 1024)) throw Error('Word request exceeds limit.'); chunks.push(chunk); }
     const body = JSON.parse(Buffer.concat(chunks).toString());
-    send(200, pathname.endsWith('/challenge') ? service.challenge(body, req.headers.origin) : await service.submit(body));
+    if (pathname.endsWith('/usage')) send(200, await usage.complete(body));
+    else send(200, pathname.endsWith('/challenge') ? service.challenge(body, req.headers.origin) : await service.submit(body));
   } catch (error) { send(400, { error: error.message }); }
   return true;
 }

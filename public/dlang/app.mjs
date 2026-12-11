@@ -19,6 +19,8 @@ import { mountVoiceSeeding } from './voice-seeding.mjs';
 import { createWordClient } from './community-words.mjs';
 import { createVoiceRewardClient } from './voice-rewards.mjs';
 import { mountCalendar } from './calendar.mjs';
+import { mountArtReview } from './art-review.mjs';
+import { mountVoiceProfile } from './voice-profile.mjs';
 import { sameOriginAPI } from './api.mjs';
 const landing = mountLanding();
 const $ = id => document.getElementById(id);
@@ -76,6 +78,8 @@ function openDialog(id) {
   while (trigger?.shadowRoot?.activeElement) trigger = trigger.shadowRoot.activeElement;
   dialogFocus.set(dialog, trigger);
   dialog.showModal();
+  if (id === 'admin-dialog') void refreshReviews();
+  if (id === 'history-dialog') void refreshVoice();
 }
 const IPFS_PROVIDERS = { shared: 'Decent shared Pinata', pinata: 'pinata', local: 'local' };
 const IPFS_STATES = { ready: 'ready', pending: 'checking', error: 'error' };
@@ -137,6 +141,10 @@ const personal = mountPersonal({ storage, report });
 mountOmmm({ root: $('ommm-profile'), getWallet: () => DecentHead.getWallet().snapshot() });
 mountWords({ storage });
 const header = document.querySelector('decent-header');
+const getWallet = () => DecentHead.getWallet().snapshot();
+const refreshReviews = mountArtReview({ root: $('art-review'), getWallet,
+  setBadge: count => header.shadowRoot.querySelector('ankh-menu[side="left"]').setAdminCount(count) });
+void refreshReviews();
 header.addEventListener('decenthead:menu', event => {
   const { side, item } = event.detail || {};
   if (item === 'admin-calendar') { void calendar.openAdmin(); return; }
@@ -147,6 +155,7 @@ header.addEventListener('decenthead:menu', event => {
 DecentHead.on('wallet', state => {
   walletAddress = state.connected ? state.address : '';
   window.dispatchEvent(new CustomEvent('dlang:wallet', { detail: { address: walletAddress } }));
+  void refreshReviews(); void refreshVoice();
   eligibility = null;
   $('wallet-state').textContent = walletAddress ? 'Wallet connected · explicit public contributor check required' : 'Wallet optional for study · not connected';
   $('pilot-status').textContent = 'Wallet changed or disconnected: previous display eligibility cleared. No automatic authorization.';
@@ -169,6 +178,8 @@ const wordSigner = async () => {
 };
 const words = createWordClient({ signer: wordSigner });
 const voiceRewards = createVoiceRewardClient({ signer: wordSigner });
+const refreshVoice = mountVoiceProfile({ root: $('voice-profile'), words, rewards: voiceRewards, getWallet });
+window.addEventListener('dlang:word-counted', () => { if ($('history-dialog').open) void refreshVoice(); });
 // Opening the voice studio with a wallet connected checks shared IPFS before publishing.
 const audio = mountAudio({ ipfs, openDialog, words, rewards: voiceRewards, getSceneContext, getBlocked: () => scoredPracticeBlocked,
   onOpen: () => { if (walletAddress && !['ready', 'pending'].includes(ipfs.status.state)) void checkIpfs(); } });

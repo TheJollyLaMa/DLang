@@ -10,9 +10,8 @@ export class IPFSStatus extends HTMLElement {
     this.attachShadow({ mode: 'open' }).innerHTML = `<style>${orbitCSS}
       :host { display:grid; justify-items:center; align-content:start; gap:4px; font:12px/1.35 system-ui,sans-serif; color:var(--dh-muted,#b9cfe0); }
       ::slotted(ipfs-controls) { width:100%; height:100%; }
-      p { margin:0; letter-spacing:.04em; text-align:center; }
       @media(max-width:600px) { :host { font-size:10.5px; } }
-      </style>${orbitMarkup('<slot></slot>')}<p id="label"></p>`;
+      </style>${orbitMarkup('<slot></slot>')}`;
     const controls = document.createElement('ipfs-controls');
     controls.dataset.docked = '';
     const hasData = typeof config.data?.export === 'function' || typeof config.data?.import === 'function';
@@ -34,7 +33,7 @@ export class IPFSStatus extends HTMLElement {
     const ready = detail.connection?.state === 'ready';
     const cid = detail.cid ? ` ✦ ${detail.cid.slice(0, 12)}…` : '';
     setRing(this.shadowRoot, `✦ IPFS ✦ ${provider}${cid} ✦ YOUR DATA ✦ YOUR CHOICE `, ready ? 'ready' : 'idle');
-    this.shadowRoot.querySelector('#label').textContent = `IPFS · ${detail.provider === 'local' ? 'your node' : detail.provider} · ${detail.connection?.state || 'unverified'}`;
+    this.title = `IPFS · ${detail.provider === 'local' ? 'your node' : detail.provider} · ${detail.connection?.state || 'unverified'}`;
   }
 }
 if (!customElements.get('ipfs-status')) customElements.define('ipfs-status', IPFSStatus);

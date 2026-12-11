@@ -36,6 +36,37 @@ publication and playback.
 Existing device synthesis and unavailable/error states remain labeled.
 Scored sessions cannot record, publish, vote or play these words.
 
+### My Profile → My word voice
+
+Connect the publishing wallet. Play its shared word (not **Listen to my
+draft**) to the end and open **right ankh → My Profile** or **My notebook**.
+Look for the language, word and recording ID. With multiple voices in
+rotation, only the one actually played increments. Stopping halfway does
+not count. Repeats and self-listens can count as ordinary playback, never
+as evidence of payment or unique learners. Earlier plays cannot be recovered.
+
+* **Completed plays** starts when `word-playback-counts.json` is created
+  beside `DLANG_WORD_STORE`. Anonymous `POST /api/words/usage` reports a
+  known recording, random per-play ID and completion time, not a listener
+  wallet. A lost response can be retried with the same report. Recent IDs
+  expire after the retry window; aggregate counts persist. These browser
+  reports can be fabricated or lost and must not drive a financial ledger.
+* **Qualified practice credits** reads only the contributor's aggregated
+  signed receipts from the configured pilot service. Its week is labeled.
+  A disabled service is unavailable, not zero; it is not a shared-v1 credit feed.
+* **Ommm due** is zero **from scheduled weeks** only if the confirmed shared
+  Base voice contract has no reserved week. A reservation is a pool budget:
+  no individual amount is shown before a reviewed allocation is available.
+* **Ommm paid** checks both deployed runtimes at a two-block confirmation
+  depth. It attributes `VoiceAward` receipts only to their recipient, and
+  reconciles award units with that pool's cumulative minted units. The
+  receipt links open on BaseScan. An RPC without the required history shows
+  unavailable. Payments are weekly, not per-word, and do not include other
+  pools, wallet transfers, or the retired pilot token.
+
+Testing ordinary playback does not require enabling rewards, funding a
+pool, or signing a transaction.
+
 ## Hosting and persistence
 
 `server.js` enables the service only with:
@@ -116,7 +147,7 @@ claimed as a successful correction. Receipt-storage errors are surfaced;
 keep the current draft open if browser storage fails.
 
 Opening the voice studio with a connected wallet runs the live shared-IPFS
-health check, and the DecentHead IPFS orb mirrors DLang's own storage status
+health check, and the DecentHead IPFS orb's tooltip mirrors DLang's own storage status
 (`IPFS · Decent shared Pinata · ready`). Tapping the orb re-checks, following
 DecentBusking's header (`js/components/header.js`, orb click → `/health`).
 A bare wallet connection makes no IPFS request.

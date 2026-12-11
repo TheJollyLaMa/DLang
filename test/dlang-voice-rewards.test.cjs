@@ -71,6 +71,9 @@ test('one exact funded NY week: signed, independent audible completions; deliber
   const third = (await f.start(1)).session;
   f.advance(1000); await f.complete(third);
   assert.equal(f.service.list().completedCredits, 3);
+  assert.deepEqual(f.service.credits(f.wallets[0].address), { author: f.wallets[0].address.toLowerCase(),
+    counts: { [f.records[0].id]: 2 }, week: f.service.list().week });
+  assert.deepEqual(f.service.credits(f.wallets[2].address).counts, {}, 'listening is not a contributor credit');
   f.at(END);
   await assert.rejects(f.start(), /funded-week/);
   const settled = f.service.list().settlement;

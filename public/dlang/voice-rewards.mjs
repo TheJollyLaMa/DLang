@@ -28,6 +28,7 @@ export function createVoiceRewardClient({ signer, request = fetch, origin = glob
   };
   return {
     list: () => call(''),
+    credits: address => call(`/credits?address=${encodeURIComponent(address)}`),
     verifyCredit: async credit => resolveContributorCredit(credit, await (await signer()).getAddress(), ensProvider),
     enroll: (recordId, credit) => mutate('enroll', { recordId, credit }),
     start: recordId => mutate('start', { recordId, deliberatePractice: true }),

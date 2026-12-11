@@ -17,7 +17,7 @@ function publicOrigins(primary, extra = '') {
   return [...new Set(list.map(exactOrigin))];
 }
 
-const CORS_PATHS = ['/api/words', '/api/voice-rewards', '/api/calendar'];
+const CORS_PATHS = ['/api/words', '/api/voice-rewards', '/api/calendar', '/api/artwork-reviews'];
 
 // Returns true when the request was a preflight and has been answered.
 function applyCors(req, res, origins = []) {
