@@ -19,6 +19,12 @@ for (const width of [1280, 375]) test(`${width}px autoplay video landing, access
     external.push(route.request().url()); return route.abort();
   });
   await page.goto(base + '/');
+  assert.deepEqual(await page.evaluate(async () => {
+    const image = new Image();
+    image.src = document.querySelector('link[rel="icon"]').href;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }), [64, 64], 'hosted entry point serves a decodable favicon');
   await page.locator('#practice-start').waitFor({ state: 'attached' });
   assert.equal(await page.locator('.learning-panel:not([hidden])').count(), 0);
   assert.equal(await page.locator('#practice').isVisible(), false);

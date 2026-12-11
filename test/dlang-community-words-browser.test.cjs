@@ -129,7 +129,7 @@ test('scene hearing exposes compact WORD flow; fixture recording publishes unrev
   assert.deepEqual(errors, []);
 });
 
-test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatures, a failed read-back retry reuses the upload, calendars work', async t => {
+test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted publication retries and both calendars', async t => {
   const PAGES = 'https://thejollylama.github.io', HOSTED = 'https://dlang-stewards.onrender.com';
   const { createCalendarService } = require('../services/community-calendar.cjs');
   const author = Wallet.createRandom();
@@ -142,16 +142,16 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
     calendarService: createCalendarService({ storePath: calendarPath, admins: [author.address], origins: [HOSTED, PAGES], seed }) });
   server.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   t.after(async () => {
     await browser.close(); await new Promise(resolve => server.close(resolve));
     for (const file of [storePath, `${storePath}.pending`, calendarPath]) await fs.rm(file, { force: true });
   });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
-  const external = [], signed = [], uploads = [], bytes = Buffer.from('fixture-lamp-bytes');
-  let gatewayReady = false;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', permissions: ['microphone'] });
+  const external = [], signed = [], uploads = [];
+  let gatewayReady = false, bytes, dropPublishResponse = true;
   const cors = { 'access-control-allow-origin': '*' };
-  const types = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
+  const types = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === PAGES && url.pathname.startsWith('/DLang/')) {
@@ -161,7 +161,12 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
     }
     // The hosted API runs locally; responses carry the real CORS headers of index.js.
     if (url.origin === HOSTED && url.pathname.startsWith('/api/')) {
-      return route.fulfill({ response: await route.fetch({ url: base + url.pathname + url.search }) });
+      const response = await route.fetch({ url: base + url.pathname + url.search });
+      if (dropPublishResponse && url.pathname === '/api/words/submit' && response.ok()) {
+        dropPublishResponse = false;
+        return route.abort('failed');
+      }
+      return route.fulfill({ response });
     }
     // Existing ENS artwork lookup on wallet connect (personal.mjs): answer "no ENS name".
     if (url.origin === 'https://ethereum-rpc.publicnode.com') return route.fulfill({ headers: cors, json: { jsonrpc: '2.0', id: route.request().postDataJSON()?.id ?? 1, result: '0x' } });
@@ -171,7 +176,16 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
       assert.equal(body.origin, PAGES);
       return route.fulfill({ headers: cors, json: { url: 'https://uploads.pinata.cloud/v3/files/fixture-signed' } });
     }
-    if (url.origin === 'https://uploads.pinata.cloud') { uploads.push(url.pathname); return route.fulfill({ headers: cors, json: { data: { cid: CID } } }); }
+    if (url.origin === 'https://uploads.pinata.cloud') {
+      const request = route.request();
+      const form = await new Request(url, { method: 'POST', headers: request.headers(), body: request.postDataBuffer() }).formData();
+      const audio = form.get('file');
+      assert.equal(audio.type, 'audio/webm');
+      bytes = Buffer.from(await audio.arrayBuffer());
+      assert.ok(bytes.length > 100, 'actual MediaRecorder bytes, not placeholder text');
+      uploads.push(url.pathname);
+      return route.fulfill({ headers: cors, json: { data: { cid: CID } } });
+    }
     if (url.pathname === `/ipfs/${CID}` && ['https://gateway.pinata.cloud', 'https://ipfs.io', 'https://dweb.link'].includes(url.origin)) {
       return gatewayReady && url.origin === 'https://gateway.pinata.cloud'
         ? route.fulfill({ headers: { ...cors, 'content-type': 'audio/webm' }, body: bytes })
@@ -186,7 +200,17 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
     return author.signMessage(message);
   });
   await context.addInitScript(address => {
+    window.__walletRequests = [];
+    window.__played = 0;
+    window.__ended = 0;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = async function () {
+      this.addEventListener('ended', () => { window.__ended++; }, { once: true });
+      await play.call(this);
+      window.__played++;
+    };
     const provider = { request: async ({ method, params }) => {
+      window.__walletRequests.push(method);
       if (method === 'eth_requestAccounts' || method === 'eth_accounts') return [address];
       if (method === 'eth_chainId') return '0x2105';
       if (method === 'personal_sign') return window.pagesSign(params[0]);
@@ -198,6 +222,12 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${PAGES}/DLang/dlang.html`);
+  assert.deepEqual(await page.evaluate(async () => {
+    const image = new Image();
+    image.src = document.querySelector('link[rel="icon"]').href;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }), [64, 64], 'favicon resolves and decodes under the Pages project path');
   await page.waitForFunction(() => !document.querySelector('decent-header')?.shadowRoot?.querySelector('wallet-connect')?.shadowRoot?.querySelector('#connect')?.disabled);
   assert.equal(await page.locator('decent-header wallet-connect #status').textContent(), '', 'idle header carries no "Connect only when you choose" line');
   await page.locator('decent-header wallet-connect #connect').click();
@@ -209,23 +239,16 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
     const index = YEAR_LIBRARY.findIndex(scene => scene.targets.some(target => target.concept === 'lamp'));
     return { day: Math.floor(index / 3) + 1, slot: index % 3, id: YEAR_LIBRARY[index].targets.find(target => target.concept === 'lamp').id };
   });
-  await page.evaluate(() => {
-    window.MediaRecorder = class {
-      static isTypeSupported() { return true; }
-      start() { this.state = 'recording'; }
-      stop() { this.state = 'inactive'; this.ondataavailable({ data: new Blob(['fixture-lamp-bytes'], { type: 'audio/webm' }) }); void this.onstop(); }
-    };
-    navigator.mediaDevices.getUserMedia = async () => ({ getTracks: () => [{ stop() {} }] });
-    window.AudioContext = class { async decodeAudioData() { return { duration: .6 }; } async close() {} };
-    window.Audio = class { async play() { window.__played = (window.__played || 0) + 1; } pause() {} };
-    speechSynthesis.speak = () => {};
-  });
-  await page.selectOption('#library-slot', String(lamp.slot));
-  await page.fill('#library-day', String(lamp.day));
-  await page.locator('#library-day').dispatchEvent('change');
-  await page.locator(`#library-preview [data-target="${lamp.id}"]`).click();
-  await page.locator('#library-word + button').click();
-  await page.locator('#voice-dialog[open]').waitFor();
+  const openLamp = async () => {
+    await openTool(page, 'library');
+    await page.selectOption('#library-slot', String(lamp.slot));
+    await page.fill('#library-day', String(lamp.day));
+    await page.locator('#library-day').dispatchEvent('change');
+    await page.locator(`#library-preview [data-target="${lamp.id}"]`).click();
+    await page.locator('#library-word + button').click();
+    await page.locator('#voice-dialog[open]').waitFor();
+  };
+  await openLamp();
   assert.match(await page.locator('#voice-title').textContent(), /lamp/i);
   // Opening the studio with a connected wallet runs the live shared-IPFS check and lights the header orb.
   const orbLabel = () => page.locator('decent-header ipfs-status').evaluate(node => node.shadowRoot.querySelector('#label').textContent);
@@ -235,21 +258,42 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
 
   await page.fill('#voice-speaker', author.address);
   await page.fill('#voice-dialect', 'Midwest US English');
-  await page.click('#voice-record'); await page.waitForTimeout(250); await page.click('#voice-record');
+  await page.click('#voice-record');
+  await page.waitForFunction(() => document.getElementById('voice-record').textContent === 'Stop recording');
+  await page.waitForTimeout(900); await page.click('#voice-record');
   await page.waitForFunction(() => !document.getElementById('voice-preview').disabled);
   await page.click('#voice-preview');
+  await page.waitForFunction(() => window.__ended > 0);
   await page.check('#voice-consent');
   await page.click('#voice-publish');
   await page.waitForFunction(() => document.getElementById('voice-status').textContent.includes('Publish incomplete'), null, { timeout: 30000 });
-  assert.match(await page.locator('#voice-status').textContent(), /No IPFS gateway returned.*Publish again to finish without re-uploading/);
+  assert.match(await page.locator('#voice-status').textContent(), /No IPFS gateway returned.*Publish again with this draft to finish without re-uploading/);
   assert.deepEqual(signed, ['DecentBusking artist media upload authorization']);
   assert.equal(uploads.length, 1);
 
+  await page.reload();
+  await page.waitForFunction(() => document.getElementById('wallet-state').textContent.includes('Wallet connected'));
+  assert.deepEqual(await page.evaluate(() => window.__walletRequests), ['eth_accounts', 'eth_chainId'], 'reload restores without prompting or signing');
+  await openLamp();
+  await page.waitForFunction(() => !document.getElementById('voice-preview').disabled);
+  await page.fill('#voice-speaker', author.address);
+  await page.fill('#voice-dialect', 'Midwest US English');
+  await page.check('#voice-consent');
   gatewayReady = true;
   await page.click('#voice-publish');
-  await page.waitForFunction(() => document.getElementById('voice-status').textContent.includes('UNREVIEWED'), null, { timeout: 30000 });
-  assert.equal(uploads.length, 1, 'retry reuses the pinned upload');
+  await page.waitForFunction(() => document.getElementById('voice-status').textContent.includes('Publish incomplete'));
+  assert.match(await page.locator('#voice-status').textContent(), /Cannot reach the word library/);
+  assert.equal(uploads.length, 1, 'reload retry reuses the persisted IPFS receipt');
   assert.deepEqual(signed, ['DecentBusking artist media upload authorization', 'DLang community WORD authorization — no payment or cloning consent']);
+  assert.equal((await (await fetch(`${base}/api/words`)).json()).records.length, 1, 'server saved the word before the response was lost');
+
+  await page.fill('#voice-dialect', 'Edited locally after the lost response');
+  await page.click('#voice-publish');
+  await page.waitForFunction(() => !document.getElementById('voice-publish').disabled);
+  assert.match(await page.locator('#voice-status').textContent(), /UNREVIEWED/);
+  assert.match(await page.locator('#voice-status').textContent(), /Midwest US English/, 'recovered success uses the immutable published attribution');
+  assert.equal(uploads.length, 1);
+  assert.equal(signed.length, 2, 'lost-response recovery does not sign or publish twice');
   const saved = (await (await fetch(`${base}/api/words`)).json()).records;
   assert.equal(saved.length, 1);
   assert.equal(saved[0].payload.voice.concept, 'lamp');
@@ -257,10 +301,11 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
   assert.equal(saved[0].pilotEligible, true);
 
   await page.keyboard.press('Escape');
-  await page.evaluate(() => { window.__played = 0; });
+  await page.evaluate(() => { window.__played = 0; window.__ended = 0; });
   await page.click('#library-word');
   await page.waitForFunction(() => /Midwest US English.*unreviewed/.test(document.getElementById('audio-status').textContent));
-  assert.ok(await page.evaluate(() => window.__played) > 0, 'the community lamp plays before older voices');
+  await page.waitForFunction(() => window.__ended > 0);
+  assert.ok(await page.evaluate(() => window.__played) > 0, 'the real recorded WebM decodes and plays to completion');
 
   // Admin DCal (left ankh) publishes to the hosted calendar from Pages; the right ankh shows it.
   await page.locator('decent-header ankh-menu[side="left"] summary').click();
@@ -282,6 +327,11 @@ test('GitHub Pages copy: lamp word publishes through the hosted API in 2 signatu
   await page.waitForFunction(() => /Live community calendar/.test(document.getElementById('dcal-public-status').textContent));
   assert.match(await page.locator('#dcal-public-agenda').textContent(), /Pin the lamp voices/);
   assert.equal(signed.length, 3);
+  await page.keyboard.press('Escape');
+  await page.locator('decent-header wallet-connect #connect').click();
+  await page.reload();
+  await page.locator('#voice-language option[value="en"]').waitFor({ state: 'attached' });
+  assert.deepEqual(await page.evaluate(() => window.__walletRequests), [], 'explicit disconnect disables restoration');
   assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
 });
