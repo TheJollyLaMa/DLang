@@ -115,19 +115,22 @@
   <p class="quiet">Original DLang illustrations © 2026 The Jolly LaMa / A Decent Agency · CC BY 4.0. Code Apache-2.0. No copied proprietary lesson art.</p>
 </dialog>
 <dialog id="history-dialog" class="personal-dialog" aria-labelledby="personal-title"><button class="dialog-close" data-close aria-label="Close personal notebook">✕</button><p class="eyebrow">PERSONAL · LOCAL · YOUR CHOICE</p><h2 id="personal-title">My observation notebook</h2>
+  <section id="voice-profile" aria-labelledby="voice-profile-title">
+    <header><div><small>CONTRIBUTOR · BASE</small><h3 id="voice-profile-title">My voice</h3></div><button type="button" data-voice-profile="refresh" aria-label="Refresh voice activity" title="Refresh">↻</button></header>
+    <dl class="voice-metrics">
+      <div><dt>▶ Plays</dt><dd data-voice-profile="plays" role="status">—</dd></div>
+      <div><dt>✓ Week credits</dt><dd data-voice-profile="credits" role="status">—</dd></div>
+      <div><dt>◷ Ommm due</dt><dd data-voice-profile="due" role="status">—</dd></div>
+      <div><dt>◆ Ommm paid</dt><dd data-voice-profile="paid" role="status">—</dd></div>
+    </dl>
+    <p class="voice-note" data-voice-profile="state" role="status"></p>
+    <ul data-voice-profile="records" aria-label="Completed plays by recording"></ul>
+    <ul data-voice-profile="receipts" aria-label="Base payment receipts"></ul>
+    <details><summary>ⓘ How these numbers work</summary><p>Plays count completed community recordings, including repeats and your own. A draft preview is not a play. Week credits require independent, signed practice. Due is not an estimate; paid counts confirmed voice awards only.</p><p data-voice-profile="usage-note"></p><p data-voice-profile="credit-note"></p><p data-voice-profile="money-note"></p></details>
+  </section>
   <img id="identity-banner" class="profile-banner" alt="Your profile banner" hidden>
   <div class="identity-heading"><img id="identity-image" src="./dlang/art/rabbit.svg" alt="Your profile avatar" width="96" height="96" referrerpolicy="no-referrer"><div><h3 id="identity-title">Your observation notebook</h3><p id="identity-wallet">Guest notebook</p><p id="identity-links"></p></div></div>
   <div id="personal-stats" class="personal-stats" aria-label="Your practice statistics"></div><p class="quiet">Actual self-review activity saved in this browser. Not verified speech accuracy or financial results.</p>
-  <section id="voice-profile" class="history-section" aria-labelledby="voice-profile-title">
-    <p class="eyebrow">MY CONTRIBUTIONS</p><h3 id="voice-profile-title">My word voice · playback &amp; earnings</h3>
-    <dl><dt>Completed plays</dt><dd data-voice-profile="plays" role="status"></dd>
-    <dt>Qualified practice credits</dt><dd data-voice-profile="credits" role="status"></dd>
-    <dt>Ommm due · scheduled weeks</dt><dd data-voice-profile="due" role="status"></dd>
-    <dt>Ommm paid · Base voice pool</dt><dd data-voice-profile="paid" role="status"></dd></dl>
-    <ul data-voice-profile="receipts"></ul><ul data-voice-profile="records"></ul>
-    <p class="quiet">Completed plays are browser reports, including your own and repeats, not unique learners. Older plays were not counted. Only separately qualified practice can earn credit; payments settle by contributor and week, not by word.</p>
-    <button type="button" data-voice-profile="refresh">Refresh voice activity</button>
-  </section>
   <section id="ommm-profile" class="history-section" aria-labelledby="ommm-title">
     <h3 id="ommm-title">My Ommm gems · Base</h3>
     <label>Pool version <select data-ommm="version"><option value="original" selected>Ommm · shared Base token</option><option value="staircase">Staircase Ommm · retired prototype</option></select></label>
@@ -193,7 +196,7 @@
 <div id="voice-reward-box" hidden>
 <button id="voice-reward-enroll">Enroll my matching credit for this word</button>
 <label><input type="checkbox" id="voice-reward-opt-in">Sign each deliberate completed word practice for the funded week</label>
-<p id="voice-reward-status" role="status">Voice rewards unavailable until funding is verified.</p>
+<p id="voice-reward-status" role="status">Checking the scheduled Base voice week.</p>
 </div>
 <details><summary aria-label="Word contributions information">ⓘ How word voices work</summary>
 <p>③ Publish asks for two wallet signatures: one lets the Decent shared Pinata service pin your recording publicly on IPFS; the second adds that exact recording to the shared DLang word library. No payment, no gas. If the second step fails, your upload is remembered on this device and Publish finishes without uploading again.</p>
@@ -238,8 +241,8 @@
 <section id="art-review" aria-labelledby="art-review-title"><p class="eyebrow">PENDING TASKS</p>
 <h3 id="art-review-title">Artwork review <span class="task-count" data-review="count" hidden></span></h3>
 <p data-review="receipt" role="status"></p><p data-review="status" role="status"></p><div data-review="work" hidden>
-<label>Draft to inspect <select data-review="choice"></select></label>
-<img data-review="image" alt="" hidden><button type="button" data-review="approve" disabled>Sign visual approval</button>
+<label>Word to review <select data-review="choice"></select></label>
+<div data-review="grid" class="review-sheet"></div><button type="button" data-review="approve" disabled>Approve selected versions</button>
 </div></section>
 <p>This panel grants no authority. A connected or whitelisted wallet is not an administrator or settlement authorization.</p><p>Scheduled preview: first Monday November 16, 2026 at 09:00 through Sunday November 22 at 18:00 America/New_York; repeats weekly at those local times. Tuesday–Sunday open at midnight. Enrollment closes Monday at 09:00. No funded/active contest is implied.</p><p>Explicit configuration lives in <code>public/dlang/round.json</code>: IANA timezone, cutoff instant, eight offset-bearing day boundaries, recurrence, concept policy, unique round id and level 1. Missing/invalid configuration makes the round unavailable. No browser control activates payments.</p><pre id="admin-config"></pre><p>Reviewed pilot-snapshot checks are read-only and fail closed. No private roster is bundled or published. If the snapshot is unavailable, study remains accessible; pilot enrollment is unavailable. This is not a live contributor-registry connection.</p><button data-close>Close</button></dialog>
 <script defer src="./dlang/vendor/livekit-client-2.24.0.umd.js"></script>

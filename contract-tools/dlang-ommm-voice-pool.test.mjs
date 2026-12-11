@@ -7,6 +7,7 @@ import { compileContract } from './ommm-artifact.mjs';
 import * as ethers from 'ethers';
 import { confirmedVoiceAwards } from '../public/dlang/voice-profile.mjs';
 import { BASE_USDC } from '../public/dlang/ommm.mjs';
+import { readSharedVoicePool } from '../services/shared-voice-rewards.cjs';
 
 const ommmArtifact = compileContract('Ommm');
 const voiceArtifact = compileContract('DLangOmmmVoicePool');
@@ -35,7 +36,7 @@ assert.deepEqual((output.errors || []).filter(error => error.severity === 'error
 const assetArtifact = output.contracts['Asset.sol'].Asset;
 const mined = async tx => (await tx).wait();
 
-async function setup(t) {
+async function setup(t, weeklyBudget = parseEther('10')) {
   const chain = ganache.provider({
     logging: { quiet: true }, chain: { hardfork: 'shanghai', chainId: 8453 },
     wallet: { deterministic: true, totalAccounts: 4 }
@@ -52,15 +53,14 @@ async function setup(t) {
   };
   const asset = await deploy(assetArtifact.abi, `0x${assetArtifact.evm.bytecode.object}`);
   const ommm = await deploy(ommmArtifact.abi, ommmArtifact.bytecode, [
-    asset.target, addresses[0], parseEther('1000')
+    asset.target, addresses[0], weeklyBudget * 100n
   ]);
-  const weeklyBudget = parseEther('10');
   const voice = await deploy(voiceArtifact.abi, voiceArtifact.bytecode, [
     ommm.target, addresses[0], weeklyBudget
   ]);
   await mined(asset.mint(addresses[0], 10_000_000n));
   await mined(asset.approve(ommm.target, 10_000_000n));
-  await mined(ommm.openPool(voice.target, 'DLang voice', weeklyBudget, 1_000n));
+  await mined(ommm.openPool(voice.target, 'DLang voice', weeklyBudget, weeklyBudget * 100n / parseEther('1')));
   const now = async () => Number((await provider.getBlock('latest')).timestamp);
   const advance = async seconds => {
     await chain.request({ method: 'evm_increaseTime', params: [seconds] });
@@ -119,4 +119,27 @@ test('empty weeks carry the budget forward for a later scheduled week', async t 
   const nextStart = await f.now();
   await mined(f.voice.scheduleWeek(second, nextStart, nextStart + 30));
   assert.equal(await f.voice.reservedBudget(), f.weeklyBudget);
+});
+
+test('host verifier pins actual shared token and pool, budget, schedule and pause at a confirmed Base block', async t => {
+  const f = await setup(t, parseEther('10000')), weekId = id('test-shared-week');
+  const config = { contract: f.ommm.target, asset: f.asset.target, runtimeCodeHash: ethers.keccak256(await f.provider.getCode(f.ommm.target)),
+    pools: { voice: { contract: f.voice.target, runtimeCodeHash: ethers.keccak256(await f.provider.getCode(f.voice.target)) } } };
+  const confirm = async () => { await f.advance(1); await f.advance(1); };
+  await confirm();
+  const read = () => readSharedVoicePool(f.provider, weekId, config);
+  const idle = await readSharedVoicePool(f.provider, '', config);
+  assert.equal(idle.state, 'unscheduled'); assert.equal(idle.remainingUnits, parseEther('10000').toString());
+  await assert.rejects(read(), /not scheduled/);
+  await assert.rejects(readSharedVoicePool(f.provider, '', { ...config, runtimeCodeHash: ethers.ZeroHash }), /deployment mismatch/);
+  const now = await f.now();
+  await mined(f.voice.scheduleWeek(weekId, now + 30, now + 90)); await confirm();
+  assert.equal((await read()).state, 'upcoming');
+  assert.equal((await readSharedVoicePool(f.provider, '', config)).state, 'select-week');
+  await f.advance(31); await confirm();
+  const live = await read(); assert.equal(live.state, 'active'); assert.equal(live.funding.weekId, weekId);
+  await mined(f.ommm.pauseRewards()); await confirm(); assert.equal((await read()).state, 'pool-unavailable');
+  await f.advance(91); await confirm(); assert.equal((await read()).state, 'closed');
+  await mined(f.voice.settleWeek(weekId, [], [], id('carry'))); await confirm();
+  assert.equal((await read()).state, 'settled');
 });

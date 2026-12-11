@@ -12,16 +12,23 @@ const UNITS = 10000n * 10n ** 18n;
 const MAX_RECEIPTS = 10000;
 const hash = value => createHash('sha256').update(canonicalJSON(value)).digest('hex');
 const wallet = value => getAddress(value).toLowerCase();
-async function validateReceiptJournal(state, { roster, origin }) {
+function heading(funding) {
+  return funding.kind === 'shared-v1' ? `DLang shared Ommm voice week ${funding.weekId} — no transaction`
+    : 'DLang voice reward pilot — trusted audible-completion attestation; no transaction';
+}
+async function validateReceiptJournal(state, { roster, origin, origins = [origin], sharedWeekId }) {
+  const { start, end } = state.funding;
+  if (state.funding.kind === 'shared-v1' ? !sharedWeekId || state.funding.weekId !== sharedWeekId
+    : sharedWeekId || start !== START / 1000 || end !== END / 1000) throw Error('Unexpected receipt journal week.');
   const { wordVersion } = await import('../public/dlang/community-words.mjs');
   const members = new Set(roster.members.map(row => wallet(row.walletAddress)));
   const ids = new Set(), nonces = new Set();
   const verifyAuth = (authorization, address, action, payload, at) => {
     const lines = authorization?.message?.split('\n') || [];
     const nonce = lines[7]?.replace('Nonce: ', ''), expires = Date.parse(lines[8]?.replace('Expires: ', ''));
-    if (lines.length !== 9 || lines[0] !== 'DLang voice reward pilot — trusted audible-completion attestation; no transaction'
-      || lines[1] !== `Wallet: ${address}` || lines[2] !== `Origin: ${origin}`
-      || lines[3] !== `Pool: ${state.funding.pool.toLowerCase()}` || lines[4] !== `Week: ${START / 1000}-${END / 1000}`
+    if (lines.length !== 9 || lines[0] !== heading(state.funding)
+      || lines[1] !== `Wallet: ${address}` || !origins.some(site => lines[2] === `Origin: ${site}`)
+      || lines[3] !== `Pool: ${state.funding.pool.toLowerCase()}` || lines[4] !== `Week: ${start}-${end}`
       || lines[5] !== `Action: ${action}` || lines[6] !== `Payload SHA-256: ${hash(payload)}`
       || !/^[a-f0-9]{48}$/.test(nonce || '') || nonces.has(nonce) || !Number.isFinite(expires)
       || at >= expires || expires > at + 120000
@@ -31,7 +38,7 @@ async function validateReceiptJournal(state, { roster, origin }) {
   const enrolled = new Map();
   for (const enrollment of state.enrollments) {
     if (!members.has(enrollment.wallet) || enrollment.credit?.wallet !== enrollment.wallet
-      || !['wallet', 'ens'].includes(enrollment.credit?.kind) || !Number.isSafeInteger(enrollment.at) || enrollment.at >= END
+      || !['wallet', 'ens'].includes(enrollment.credit?.kind) || !Number.isSafeInteger(enrollment.at) || enrollment.at >= end * 1000
       || !enrollment.record || enrollment.record.id !== enrollment.recordId
       || wallet(enrollment.record.authorId) !== enrollment.wallet
       || await wordVersion(enrollment.record.payload, enrollment.wallet) !== enrollment.recordId) throw Error('Invalid verified contributor enrollment.');
@@ -39,7 +46,7 @@ async function validateReceiptJournal(state, { roster, origin }) {
       { recordId: enrollment.recordId, credit: enrollment.requestedCredit }, enrollment.at);
     const wordAuth = enrollment.record.authorization, lines = wordAuth?.message?.split('\n') || [];
     if (lines.length !== 7 || lines[0] !== 'DLang community WORD authorization — no payment or cloning consent'
-      || lines[1] !== `Wallet: ${enrollment.wallet}` || lines[2] !== `Origin: ${origin}` || lines[3] !== 'Action: publish'
+      || lines[1] !== `Wallet: ${enrollment.wallet}` || !origins.some(site => lines[2] === `Origin: ${site}`) || lines[3] !== 'Action: publish'
       || lines[4] !== `Payload SHA-256: ${hash(enrollment.record.payload)}`
       || wallet(verifyMessage(wordAuth.message, wordAuth.signature)) !== enrollment.wallet) throw Error('Enrolled word publication signature mismatch.');
     enrolled.set(enrollment.recordId, enrollment.wallet);
@@ -49,7 +56,7 @@ async function validateReceiptJournal(state, { roster, origin }) {
       || !members.has(receipt.contributor) || receipt.listener === receipt.contributor
       || !Number.isSafeInteger(receipt.startedAt) || !Number.isSafeInteger(receipt.completedAt)
       || !Number.isFinite(receipt.duration) || receipt.duration < .2 || receipt.duration > 15
-      || receipt.startedAt < START || receipt.completedAt >= END || receipt.completedAt - receipt.startedAt < receipt.duration * 1000
+      || receipt.startedAt < start * 1000 || receipt.completedAt >= end * 1000 || receipt.completedAt - receipt.startedAt < receipt.duration * 1000
       || receipt.completedAt - receipt.startedAt > receipt.duration * 1000 + 30000
       || enrolled.get(receipt.recordId) !== receipt.contributor
       || state.enrollments.find(row => row.recordId === receipt.recordId).record.payload.voice.duration !== receipt.duration) throw Error('Invalid durable qualified receipt.');
@@ -81,18 +88,22 @@ function allocate(receipts) {
     allocations: rows.map(({ remainder, ...row }) => ({ ...row, units: row.units.toString() })) };
 }
 
-async function createVoiceRewardService({ storePath, origin, roster, words, ensProvider, funding, verifyFunding, now = Date.now }) {
+async function createVoiceRewardService({ storePath, origin, origins = [origin], roster, words, ensProvider, funding, verifyFunding, now = Date.now }) {
   const { pilotEligibility } = await import('../public/dlang/pilot.mjs');
   const { resolveContributorCredit } = await import('../public/dlang/identity.mjs');
   const url = new URL(origin);
   if (url.origin !== origin || url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) throw Error('Exact reward HTTPS origin required.');
   if (!path.isAbsolute(storePath || '') || !words) throw Error('Durable reward store and shared word service required.');
   if (!funding || funding.chainId !== 8453 || funding.asset?.toLowerCase() !== '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'
-    || funding.assets !== '1000000' || funding.units !== UNITS.toString() || funding.start !== START / 1000
-    || funding.end !== END / 1000 || !/^0x[a-fA-F0-9]{64}$/.test(funding.transactionHash || '')
+    || funding.units !== UNITS.toString()
+    || (funding.kind === 'shared-v1' ? !/^0x[a-f0-9]{64}$/.test(funding.weekId)
+      || !Number.isSafeInteger(funding.start) || !Number.isSafeInteger(funding.end) || funding.end <= funding.start
+      : funding.assets !== '1000000' || funding.start !== START / 1000
+        || funding.end !== END / 1000 || !/^0x[a-fA-F0-9]{64}$/.test(funding.transactionHash || ''))
     || !/^0x[a-fA-F0-9]{64}$/.test(funding.runtimeHash || '')) throw Error('Verified $1 Base USDC voice-pool funding receipt required.');
   wallet(funding.pool);
-  if (typeof verifyFunding !== 'function' || await verifyFunding(funding) !== true) throw Error('Live funding verification required.');
+  if (typeof verifyFunding !== 'function' || funding.kind !== 'shared-v1' && await verifyFunding(funding) !== true) throw Error('Live funding verification required.');
+  const start = funding.start * 1000, end = funding.end * 1000;
   const eligible = address => pilotEligibility(roster, address).eligible;
   const members = roster.members.map(row => wallet(row.walletAddress));
   if (members.length > 128) throw Error('Voice pilot supports at most 128 contributors.');
@@ -100,37 +111,37 @@ async function createVoiceRewardService({ storePath, origin, roster, words, ensP
   try { state = JSON.parse(await fs.readFile(storePath, 'utf8')); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   if (state.version !== 1 || hash(state.funding) !== hash(funding) || !Array.isArray(state.receipts)
     || !Array.isArray(state.sessions) || !Array.isArray(state.enrollments) || !state.challenges) throw Error('Reward store or funding identity mismatch.');
-  await validateReceiptJournal(state, { roster, origin });
+  await validateReceiptJournal(state, { roster, origin, origins, sharedWeekId: funding.weekId });
   await writeDurableJSON(storePath, state);
   const serialize = operation => {
     const result = queue.then(operation); queue = result.catch(() => {}); return result;
   };
   const save = async next => { await writeDurableJSON(storePath, next); state = next; };
-  const inWeek = () => now() >= START && now() < END;
+  const inWeek = () => now() >= start && now() < end;
   let finalSettlement = null;
   const list = () => ({ version: 1, prototypeAttestation: true, funding: state.funding,
-    week: { timezone: 'America/New_York', start: new Date(START).toISOString(), endExclusive: new Date(END).toISOString(), recurring: false },
+    week: { timezone: 'America/New_York', start: new Date(start).toISOString(), endExclusive: new Date(end).toISOString(), recurring: false },
     active: inWeek(), completedCredits: state.receipts.length,
     enrollments: state.enrollments.map(({ recordId, wallet, credit }) => ({ recordId, wallet, credit })),
-    settlement: now() >= END ? finalSettlement ||= { ...allocate(state.receipts), evidence: hash({ funding: state.funding, receipts: state.receipts }) } : null });
-  async function challenge({ address, action, bodyHash, origin: claimed }) {
+    settlement: now() >= end ? finalSettlement ||= { ...allocate(state.receipts), evidence: hash({ funding: state.funding, receipts: state.receipts }) } : null });
+  async function challenge({ address, action, bodyHash, origin: claimed }, requestOrigin = claimed) {
     address = wallet(address);
-    if (claimed !== origin || !eligible(address) || !['enroll', 'start', 'complete', 'discard'].includes(action)
+    if (!origins.includes(claimed) || claimed !== requestOrigin || !eligible(address) || !['enroll', 'start', 'complete', 'discard'].includes(action)
       || !/^[a-f0-9]{64}$/.test(bodyHash || '')) throw Error('Signed whitelisted voice-reward request required.');
     const next = structuredClone(state);
     for (const [key, row] of Object.entries(next.challenges)) if (row.expires <= now()) delete next.challenges[key];
     if (Object.keys(next.challenges).length >= 500) throw Error('Reward challenge capacity reached.');
     const nonce = randomBytes(24).toString('hex'), expires = now() + 120000;
-    const message = ['DLang voice reward pilot — trusted audible-completion attestation; no transaction',
-      `Wallet: ${address}`, `Origin: ${origin}`, `Pool: ${funding.pool.toLowerCase()}`,
-      `Week: ${START / 1000}-${END / 1000}`, `Action: ${action}`, `Payload SHA-256: ${bodyHash}`,
+    const message = [heading(funding),
+      `Wallet: ${address}`, `Origin: ${claimed}`, `Pool: ${funding.pool.toLowerCase()}`,
+      `Week: ${funding.start}-${funding.end}`, `Action: ${action}`, `Payload SHA-256: ${bodyHash}`,
       `Nonce: ${nonce}`, `Expires: ${new Date(expires).toISOString()}`].join('\n');
-    next.challenges[nonce] = { address, action, bodyHash, message, expires };
+    next.challenges[nonce] = { address, action, bodyHash, message, expires, origin: claimed };
     await save(next); return { nonce, message };
   }
-  async function submit({ nonce, signature, payload }) {
+  async function submit({ nonce, signature, payload }, requestOrigin = origin) {
     const auth = state.challenges[nonce];
-    if (!auth || auth.expires <= now() || hash(payload) !== auth.bodyHash
+    if (!auth || (auth.origin || origin) !== requestOrigin || auth.expires <= now() || hash(payload) !== auth.bodyHash
       || wallet(verifyMessage(auth.message, signature)) !== auth.address || !eligible(auth.address)) throw Error('Expired, replayed or mismatched reward signature.');
     const next = structuredClone(state);
     delete next.challenges[nonce];
@@ -142,7 +153,8 @@ async function createVoiceRewardService({ storePath, origin, roster, words, ensP
     if (Object.keys(payload).sort().join(',') !== fields[auth.action].sort().join(',')) throw Error('Exact reward action payload required.');
     const record = words.list().records.find(row => row.id === payload.recordId);
     if (auth.action === 'enroll') {
-      if (now() >= END || !record || wallet(record.authorId) !== auth.address || !eligible(record.authorId)) throw Error('Enroll your own whitelisted recording before the week ends.');
+      if (now() >= end || !record || wallet(record.authorId) !== auth.address || !eligible(record.authorId)) throw Error('Enroll your own whitelisted recording before the week ends.');
+      if (funding.kind === 'shared-v1' && (!inWeek() || await verifyFunding(funding) !== true)) throw Error('No active verified shared voice week.');
       const credit = await resolveContributorCredit(payload.credit, auth.address, ensProvider);
       if (/^0x/i.test(payload.credit.trim())) getAddress(payload.credit.trim());
       next.enrollments = next.enrollments.filter(row => row.recordId !== record.id);
@@ -164,7 +176,7 @@ async function createVoiceRewardService({ storePath, origin, roster, words, ensP
       if (next.sessions.length >= 500 || next.receipts.length >= MAX_RECEIPTS) throw Error('Pilot receipt capacity reached; no further credits accepted.');
       const id = randomBytes(24).toString('hex');
       const session = { id, recordId: record.id, listener: auth.address, contributor: wallet(record.authorId),
-        duration, startedAt: now(), expires: Math.min(END, now() + duration * 1000 + 30000), status: 'started', authorization };
+        duration, startedAt: now(), expires: Math.min(end, now() + duration * 1000 + 30000), status: 'started', authorization };
       next.sessions.push(session);
       await save(next); return { session: { id, recordId: record.id, duration, expires: session.expires } };
     }
@@ -182,7 +194,7 @@ async function createVoiceRewardService({ storePath, origin, roster, words, ensP
       await save(next); throw Error('Recording no longer qualifies.');
     }
     try {
-      if (await verifyFunding(funding) !== true || !inWeek()) throw Error('Funded pool no longer available; completion earns no credit.');
+      if (await verifyFunding(funding) !== true || !inWeek() || session.expires <= now()) throw Error('Funded pool no longer available or session expired; completion earns no credit.');
     } catch (error) { await save(next); throw error; }
     if (next.receipts.length >= MAX_RECEIPTS) { await save(next); throw Error('Pilot receipt capacity reached; completion earns no further credit.'); }
     session.status = 'completed';
@@ -196,27 +208,27 @@ async function createVoiceRewardService({ storePath, origin, roster, words, ensP
     for (const row of state.receipts) if (row.contributor === author) counts[row.recordId] = (counts[row.recordId] || 0) + 1;
     return { author, counts, week: list().week };
   }
-  return { list, credits, challenge: body => serialize(() => challenge(body)), submit: body => serialize(() => submit(body)) };
+  return { list, credits, challenge: (body, site) => serialize(() => challenge(body, site)), submit: (body, site) => serialize(() => submit(body, site)) };
 }
 
 async function handleVoiceRewardRequest(req, res, service, origin) {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   if (!pathname.startsWith('/api/voice-rewards')) return false;
   const send = (status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
-  if (!service) { send(503, { error: 'Voice rewards are not funded and verified on this host. No earnings are claimed.' }); return true; }
+  if (!service) { send(503, { error: 'Voice reward service unavailable. Pool funding has not been checked.' }); return true; }
   try {
-    if (pathname === '/api/voice-rewards' && req.method === 'GET') { send(200, service.list()); return true; }
+    if (pathname === '/api/voice-rewards' && req.method === 'GET') { send(200, await service.list()); return true; }
     if (pathname === '/api/voice-rewards/credits' && req.method === 'GET') {
-      send(200, service.credits(new URL(req.url, 'http://localhost').searchParams.get('address'))); return true;
+      send(200, await service.credits(new URL(req.url, 'http://localhost').searchParams.get('address'))); return true;
     }
     if (req.method !== 'POST' || !['/api/voice-rewards/challenge', '/api/voice-rewards/submit'].includes(pathname)) throw Error('Unsupported reward operation.');
-    if (req.headers.origin !== origin || req.headers['sec-fetch-site'] && !['same-origin', 'none'].includes(req.headers['sec-fetch-site'])
-      || !req.headers['content-type']?.startsWith('application/json')) throw Error('Same-origin JSON request required.');
+    if (!(service.origins || [origin]).includes(req.headers.origin)
+      || !req.headers['content-type']?.startsWith('application/json')) throw Error('Allowed-origin JSON request required.');
     let text = '';
     for await (const chunk of req) { text += chunk; if (Buffer.byteLength(text) > 16000) throw Error('Reward request too large.'); }
     const body = JSON.parse(text);
-    send(200, await service[pathname.endsWith('/challenge') ? 'challenge' : 'submit'](body));
-  } catch (error) { send(400, { error: error.message }); }
+    send(200, await service[pathname.endsWith('/challenge') ? 'challenge' : 'submit'](body, req.headers.origin));
+  } catch (error) { send(error.status === 503 ? 503 : 400, { error: error.message }); }
   return true;
 }
 module.exports = { createVoiceRewardService, handleVoiceRewardRequest, allocate, hash, START, END, UNITS, validateReceiptJournal };

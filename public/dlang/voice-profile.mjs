@@ -52,16 +52,21 @@ export function mountVoiceProfile({ root, words, rewards, getWallet, awards = lo
   async function refresh() {
     const own = ++version, wallet = getWallet();
     $('records').replaceChildren(); $('receipts').replaceChildren();
-    const initial = wallet.connected ? 'Checking…' : 'Connect your contributor wallet.';
+    const initial = wallet.connected ? '…' : '—';
     for (const name of ['plays', 'credits', 'due', 'paid']) $(name).textContent = initial;
+    for (const name of ['usage-note', 'credit-note', 'money-note']) $(name).textContent = '';
+    $('state').textContent = wallet.connected ? '' : 'Connect your contributor wallet.';
     if (!wallet.connected || !root.closest('dialog').open) return;
     const author = wallet.address.toLowerCase();
     const current = () => version === own && getWallet().address?.toLowerCase() === author && root.closest('dialog').open;
     let recordings = [], counts = null;
     function renderWords() {
       $('records').replaceChildren(...recordings.map(record => {
-        const li = document.createElement('li'), when = new Date(record.publishedAt).toISOString().slice(0, 10);
-        li.textContent = `${record.concept} (${record.language}) · ${when} · ${record.id.slice(0, 8)} · ${record.completions} completed${counts ? ` · ${counts[record.id] || 0} pilot credits` : ''}`;
+        const li = document.createElement('li'), value = document.createElement('strong');
+        li.title = `${record.id} · ${record.publishedAt}${counts ? ` · ${counts[record.id] || 0} week credits` : ''}`;
+        value.textContent = `▶ ${record.completions}`;
+        li.append(`${record.concept} · ${record.language}`, value);
+        li.setAttribute('aria-label', `${record.concept} (${record.language}): ${record.completions} completed plays`);
         return li;
       }));
     }
@@ -69,8 +74,10 @@ export function mountVoiceProfile({ root, words, rewards, getWallet, awards = lo
       try { await load(); }
       catch (error) {
         if (!current()) return;
-        $(name).textContent = `Unavailable: ${error.shortMessage || error.message}`;
-        if (name === 'paid') $('due').textContent = 'Unavailable: scheduled voice pool state not confirmed.';
+        $(name).textContent = 'Unavailable';
+        $({ plays: 'usage-note', credits: 'credit-note', paid: 'money-note' }[name]).textContent = error.shortMessage || error.message;
+        if (name === 'paid') $('due').textContent = 'Unavailable';
+        if (name === 'credits') $('state').textContent = 'Week verification unavailable.';
       }
     }
     await Promise.all([read('plays', async () => {
@@ -79,21 +86,31 @@ export function mountVoiceProfile({ root, words, rewards, getWallet, awards = lo
       if (data.author !== author || !Array.isArray(data.recordings)) throw Error('Contributor counts not verified.');
       recordings = data.recordings;
       const total = recordings.reduce((sum, row) => sum + row.completions, 0);
-      $('plays').textContent = `${total} completed across ${recordings.length} published recordings since ${new Date(data.since).toISOString().slice(0, 10)}.`;
+      $('plays').textContent = String(total);
+      $('usage-note').textContent = `Counting since ${new Date(data.since).toISOString().slice(0, 10)} · ${recordings.length} published recordings.`;
       renderWords();
     }), read('credits', async () => {
       const data = await rewards.credits(author);
       if (!current()) return;
-      if (data.author !== author || !data.counts || !data.week?.start) throw Error('Contributor receipts not verified.');
+      if (data.author !== author) throw Error('Contributor receipts not verified.');
+      if (data.kind === 'shared-v1') {
+        const labels = { unscheduled: 'Funded · no week scheduled', 'select-week': 'Week reserved · awaiting host configuration',
+          'pool-unavailable': 'Pool not available for credits', upcoming: 'Week scheduled · not yet open', active: 'Reward week open',
+          closed: 'Week closed · awaiting settlement', settled: 'Week settled' };
+        $('state').textContent = labels[data.state] || 'Unknown reward week';
+        if (!data.week) { $('credits').textContent = '—'; return; }
+      }
+      if (!data.counts || !data.week?.start) throw Error('Contributor receipts not verified.');
       counts = data.counts;
-      $('credits').textContent = `${Object.values(counts).reduce((sum, n) => sum + n, 0)} signed pilot credits · week of ${data.week.start.slice(0, 10)}.`;
+      $('credits').textContent = String(Object.values(counts).reduce((sum, n) => sum + n, 0));
+      $('credit-note').textContent = `Signed credits for the ${data.kind === 'shared-v1' ? 'shared voice' : 'historical pilot'} week of ${data.week.start.slice(0, 10)}.`;
       renderWords();
     }), read('paid', async () => {
       const result = await awards(wallet);
       if (!current()) return;
-      $('due').textContent = result.unsettled ? 'Pending review · a week is reserved, but no verified individual amount is published.'
-        : `0 Ommm from unsettled weeks · no week reserved at Base block ${result.block}.`;
-      $('paid').textContent = `${result.paid} Ommm through Base block ${result.block}.`;
+      $('due').textContent = result.unsettled ? 'Pending' : '0';
+      $('paid').textContent = result.paid.replace(/\.0$/, '');
+      $('money-note').textContent = `Base block ${result.block}. ${result.unsettled ? 'A week is reserved; no verified individual amount is due yet.' : 'No unsettled week is reserved.'}`;
       for (const receipt of result.receipts) {
         const li = document.createElement('li'), a = document.createElement('a');
         a.href = `https://basescan.org/tx/${receipt.transactionHash}`; a.target = '_blank'; a.rel = 'noopener noreferrer';

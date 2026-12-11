@@ -149,6 +149,56 @@ test('exact proportional units conserve budget with deterministic dust; zero pla
   assert.equal(result.allocations[0].units, (UNITS / 2n).toString());
   assert.equal(allocate([]).inventoryUnits, UNITS.toString());
 });
+
+test('shared week: Pages signatures, independent receipts, journal restart, funding loss and no-week states', async t => {
+  const { createSharedVoiceRewards } = require('../services/shared-voice-rewards.cjs');
+  const pages = 'https://thejollylama.github.io', origin = 'http://localhost', f = await fixture(t, { origin: pages });
+  const start = END / 1000 + 7 * 86400, id = `0x${'5'.repeat(64)}`, directory = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'dlang-reward-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const funding = { kind: 'shared-v1', chainId: 8453, pool: f.options.funding.pool, asset: f.options.funding.asset,
+    units: UNITS.toString(), weekId: id, start, end: start + 7 * 86400, runtimeHash: f.options.funding.runtimeHash };
+  let state = 'unscheduled', clock = start * 1000;
+  const make = () => createSharedVoiceRewards({ ...f.options, origin, origins: [origin, pages], directory, now: () => clock,
+    readPool: async () => ({ state, funding: state === 'unscheduled' ? null : funding, block: 100,
+      remainingUnits: UNITS.toString(), reservedUnits: state === 'unscheduled' ? '0' : UNITS.toString() }) });
+  const options = { wordOrigin: origin, publicOrigins: [origin, pages], voiceRewardService: make() };
+  const server = createServer(options);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const url = `http://127.0.0.1:${server.address().port}/api/voice-rewards`;
+  const post = async (endpoint, data, site = pages) => {
+    const r = await fetch(url + endpoint, { method: 'POST', headers: { origin: site, 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    const body = await r.json(); if (!r.ok) throw Error(body.error); return body;
+  };
+  const auth = async (who, action, payload) => {
+    const account = f.wallets[who];
+    const { message, nonce } = await post('/challenge', { origin: pages, address: account.address, action, bodyHash: hash(payload) });
+    assert.ok(message.includes(id) && message.includes(`Origin: ${pages}`));
+    return { nonce, payload, signature: await account.signMessage(message) };
+  };
+  const recordId = f.records[0].id, enrollment = { recordId, credit: f.wallets[0].address };
+  assert.equal((await (await fetch(url)).json()).state, 'unscheduled');
+  await assert.rejects(auth(0, 'enroll', enrollment), /No active/);
+  state = 'active'; clock += 10001;
+  const signed = await auth(0, 'enroll', enrollment);
+  await assert.rejects(post('/submit', signed, origin), /mismatched/);
+  await post('/submit', signed);
+  const begin = who => auth(who, 'start', { recordId, deliberatePractice: true }).then(body => post('/submit', body));
+  await assert.rejects(begin(0), /independent/);
+  const { session } = await begin(2);
+  const payload = { sessionId: session.id, recordId, completed: true, audible: true, visible: true, uninterrupted: true, deliberatePractice: true };
+  const finish = await auth(2, 'complete', payload); clock += 1000;
+  state = 'pool-unavailable'; await assert.rejects(post('/submit', finish), /completion earns no credit/);
+  state = 'active'; await assert.rejects(post('/submit', finish), /replayed/);
+  const retry = await begin(2); clock += 1000;
+  await post('/submit', await auth(2, 'complete', { ...payload, sessionId: retry.session.id }));
+  options.voiceRewardService = make(); state = 'closed'; clock = funding.end * 1000;
+  const info = await (await fetch(url)).json();
+  assert.equal(info.active, false); assert.equal(info.settlement.allocations[0].units, UNITS.toString());
+  const credits = await (await fetch(`${url}/credits?address=${f.wallets[0].address}`)).json();
+  assert.deepEqual(credits.counts, { [recordId]: 1 }); assert.equal(credits.week.start, new Date(start * 1000).toISOString());
+  assert.equal(JSON.stringify(credits).includes(f.wallets[2].address.toLowerCase()), false);
+});
 test('browser/service share existing canonical payload hashes, independent of property order', async () => {
   const { hashJSON } = await import('../public/dlang/steward.mjs');
   const payload = { z: { b: true, a: 'value' }, a: [1, 2] };

@@ -142,7 +142,7 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   const server = createServer({ publicOrigins: [HOSTED, PAGES], wordOrigin: HOSTED,
     wordService, wordUsage: require('../services/word-usage.cjs').createWordUsage({ storePath: `${storePath}.usage`, words: wordService }),
     artworkReviews: require('../services/artwork-reviews.cjs').createArtworkReviews({ storePath: `${storePath}.art`,
-      admins: [author.address], library: { ...library, concepts: { lamp: [candidate] } } }),
+      admins: [author.address], library: { ...library, concepts: { lamp: library.concepts.lamp.slice(0, 3) } } }),
     calendarService: createCalendarService({ storePath: calendarPath, admins: [author.address], origins: [HOSTED, PAGES], seed }) });
   server.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -327,9 +327,13 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   await page.waitForFunction(() => window.__ended === 2);
   await page.locator('decent-header ankh-menu[side="right"] summary').click();
   await page.locator('decent-header ankh-menu [data-item="profile"]').click();
-  await page.getByText('2 completed across 1 published recordings', { exact: false }).waitFor();
-  assert.match(await page.locator('[data-voice-profile="records"]').textContent(), /lamp \(en\).*2 completed/);
-  await page.getByText(/Unavailable: Voice rewards are not funded/).waitFor();
+  await page.locator('[data-voice-profile="records"] [aria-label="lamp (en): 2 completed plays"]').waitFor();
+  assert.equal(await page.locator('[data-voice-profile="plays"]').textContent(), '2');
+  await page.getByText('Week verification unavailable.').waitFor();
+  await page.setViewportSize({ width: 375, height: 800 });
+  assert.equal(await page.locator('.voice-metrics').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2);
+  assert.equal(await page.locator('#voice-profile').evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  await page.setViewportSize({ width: 1280, height: 900 });
   assert.equal((await profile()).recordings[0].completions, 2, 'draft preview and interrupted playback excluded');
   assert.equal(dropCountResponse, false, 'a lost count response did not duplicate the report');
   await page.keyboard.press('Escape');
@@ -360,13 +364,17 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   await page.locator('decent-header ankh-menu[side="left"] summary').click();
   await page.locator('decent-header ankh-menu [data-item="admin"]').click();
   await page.getByText(/Preview unavailable: Image does not match/).waitFor();
-  assert.equal(await page.locator('[data-review="approve"]').isDisabled(), true);
+  assert.equal(await page.locator('[data-review="grid"] input').first().isDisabled(), true);
   corruptPreview = false;
   await page.keyboard.press('Escape'); await page.click('#admin-open');
-  await page.locator('[data-review="image"]').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('[data-review="image"]').evaluate(img => img.naturalWidth > 0), true);
+  await page.getByRole('button', { name: 'Approve 3 selected · 1 signature' }).waitFor();
+  assert.equal(await page.locator('[data-review="grid"] img').evaluateAll(imgs => imgs.length === 3 && imgs.every(img => img.naturalWidth > 0)), true);
+  await page.locator('[data-review="grid"] input').last().uncheck();
   await page.click('[data-review="approve"]');
-  await page.getByText('No pending visual reviews.').waitFor();
+  await page.getByText('Approved 2 lamp images for visual review only.').waitFor();
+  assert.equal(await badge.textContent(), '1', 'one remaining version keeps the word pending');
+  assert.equal(signed.length, 4, 'two exact images approved in one signature');
+  await page.click('[data-review="approve"]'); await page.getByText('No pending visual reviews.').waitFor();
   assert.equal(await badge.isVisible(), false);
   assert.match(signed.at(-1), /visual approval only/);
   await page.keyboard.press('Escape');
@@ -376,7 +384,8 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
   assert.deepEqual(await page.evaluate(() => window.__walletRequests), [], 'explicit disconnect disables restoration');
   await page.click('#history-open');
   assert.equal(await page.locator('[data-voice-profile="records"]').textContent(), '');
-  assert.match(await page.locator('[data-voice-profile="paid"]').textContent(), /Connect your contributor wallet/);
+  assert.equal(await page.locator('[data-voice-profile="paid"]').textContent(), '—');
+  assert.match(await page.locator('[data-voice-profile="state"]').textContent(), /Connect your contributor wallet/);
   // Resolve the old wallet last; neither its signed credits nor its payment receipt may leak into the new view.
   await page.evaluate(async () => {
     const { mountVoiceProfile } = await import('./dlang/voice-profile.mjs');
@@ -398,9 +407,10 @@ test('GitHub Pages copy: real lamp capture/replay, wallet restore, interrupted p
       } });
     const old = refresh(); address = 'author-b'; await refresh(); unblock(); await old;
   });
-  assert.match(await page.locator('[data-voice-profile="records"]').textContent(), /author-b.*7 completed · 3 pilot credits/);
-  assert.match(await page.locator('[data-voice-profile="paid"]').textContent(), /^2\.000000000000000001 Ommm/);
-  assert.match(await page.locator('[data-voice-profile="due"]').textContent(), /no verified individual amount/);
+  assert.match(await page.locator('[data-voice-profile="records"]').textContent(), /author-b.*▶ 7/);
+  assert.equal(await page.locator('[data-voice-profile="credits"]').textContent(), '3');
+  assert.equal(await page.locator('[data-voice-profile="paid"]').textContent(), '2.000000000000000001');
+  assert.equal(await page.locator('[data-voice-profile="due"]').textContent(), 'Pending');
   assert.equal(await page.locator('[data-voice-profile="receipts"] a').getAttribute('href'), `https://basescan.org/tx/0x${'a'.repeat(64)}`);
   assert.deepEqual(external, []);
   assert.deepEqual(errors, []);

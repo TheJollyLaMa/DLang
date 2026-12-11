@@ -8,7 +8,7 @@ const {createServer} = require('../index');
 test('visual approvals authorize one exact full image, persist idempotently and become pending again on replacement', async t => {
   const { Wallet } = require('ethers'), { tmpdir } = require('node:os'), path = require('node:path'), fs = require('node:fs/promises');
   const { createArtworkReviews } = require('../services/artwork-reviews.cjs');
-  const { visualApprovalMessage } = await import('../public/dlang/art-review.mjs');
+  const { visualApprovalMessage, visualBatchMessage } = await import('../public/dlang/art-review.mjs');
   const library = structuredClone(require('../public/dlang/scene-library.json'));
   const admin = Wallet.createRandom(), other = Wallet.createRandom(), origin = 'http://localhost';
   const storePath = path.join(tmpdir(), `art-review-${admin.address}.json`);
@@ -30,6 +30,17 @@ test('visual approvals authorize one exact full image, persist idempotently and 
   svc = await make();
   assert.equal(svc.list(admin.address).pending.length, pending.length);
   await assert.rejects(svc.approve(body, origin), /changed/);
+  const group = svc.list(admin.address).pending.filter(row => row.concept === item.concept).slice(0, 2);
+  const items = group.map(row => ({ id: row.id, sha256: row.image.sha256 }));
+  const batch = { concept: item.concept, items, signature: await admin.signMessage(visualBatchMessage(origin, item.concept, items)) };
+  await assert.rejects(svc.approve({ ...batch, items: items.slice(1) }, origin), /signature/);
+  await assert.rejects(svc.approve({ ...batch, items: [...items, items[0]] }, origin), /selection/);
+  await assert.rejects(svc.approve({ ...batch, concept: 'other' }, origin), /changed/);
+  await assert.rejects(svc.approve({ ...batch, items: [items[0], { ...items[1], sha256: 'b'.repeat(64) }] }, origin), /changed/);
+  assert.equal(svc.list(admin.address).pending.length, pending.length);
+  await Promise.all([svc.approve(batch, origin), svc.approve(batch, origin)]);
+  assert.equal((await make()).list(admin.address).pending.length, pending.length - 2);
+  assert.equal(JSON.parse(await fs.readFile(storePath)).length, 2, 'one historical receipt and one batch');
 });
 
 function crc32(buffer) {
