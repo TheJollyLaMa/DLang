@@ -4,15 +4,16 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { verifyMessage, getAddress } = require('ethers');
 const { writeDurableJSON } = require('./durable-json.cjs');
+const { exactOrigin } = require('./cors.cjs');
 
-async function createWordService({ storePath, origin, roster, reviewers = [], ensProvider, now = Date.now }) {
+async function createWordService({ storePath, origin, origins = [origin], roster, reviewers = [], ensProvider, now = Date.now }) {
   const { hashJSON, sceneSnapshot, reviewerEligible } = await import('../public/dlang/steward.mjs');
   const { pilotEligibility } = await import('../public/dlang/pilot.mjs');
   const { validateWordPayload, wordVersion } = await import('../public/dlang/community-words.mjs');
   const { resolveContributorCredit } = await import('../public/dlang/identity.mjs');
-  const url = new URL(origin);
-  if (url.origin !== origin || !['https:', 'http:'].includes(url.protocol)
-    || url.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(url.hostname)) throw Error('Word service needs an exact HTTPS origin (localhost for testing).');
+  try { [origin, ...origins].forEach(exactOrigin); }
+  catch { throw Error('Word service needs an exact HTTPS origin (localhost for testing).'); }
+  if (!origins.includes(origin)) origins = [origin, ...origins];
   if (!storePath || !path.isAbsolute(storePath)) throw Error('Word service needs an explicit durable absolute store path.');
   const eligible = address => pilotEligibility(roster, address).eligible;
   pilotEligibility(roster, roster.members[0].walletAddress);
@@ -32,14 +33,15 @@ async function createWordService({ storePath, origin, roster, reviewers = [], en
   await persist(state);
   const list = () => ({ version: 1, persistence: 'operator-store', payments: false,
     records: state.records.map(record => ({ ...record, pilotEligible: eligible(record.authorId) })), flags: state.flags });
-  function challenge({ address, action, bodyHash, origin: claimedOrigin }) {
-    if (claimedOrigin !== origin || !eligible(address) || !['authorize-upload', 'publish', 'flag', 'feedback', 'review'].includes(action)
+  // The signed origin must be an allowed site and the site that sent the request.
+  function challenge({ address, action, bodyHash, origin: claimedOrigin }, requestOrigin = claimedOrigin) {
+    if (!origins.includes(claimedOrigin) || claimedOrigin !== requestOrigin || !eligible(address) || !['authorize-upload', 'publish', 'flag', 'feedback', 'review'].includes(action)
       || !/^[a-f0-9]{64}$/.test(bodyHash || '')) throw Error('Only signed whitelisted pilot contributions are accepted.');
     for (const [key, value] of nonces) if (value.expires <= now()) nonces.delete(key);
     if (nonces.size >= 500) throw Error('Word authorization queue is full; retry later.');
     const nonce = randomBytes(24).toString('hex'), expires = now() + 120000;
     const message = ['DLang community WORD authorization — no payment or cloning consent',
-      `Wallet: ${address.toLowerCase()}`, `Origin: ${origin}`, `Action: ${action}`,
+      `Wallet: ${address.toLowerCase()}`, `Origin: ${claimedOrigin}`, `Action: ${action}`,
       `Payload SHA-256: ${bodyHash}`, `Nonce: ${nonce}`, `Expires: ${new Date(expires).toISOString()}`].join('\n');
     nonces.set(nonce, { address: address.toLowerCase(), action, bodyHash, expires, message });
     return { nonce, message };
@@ -105,26 +107,32 @@ async function createWordService({ storePath, origin, roster, reviewers = [], en
     await persist(next);
     return list();
   }
-  return { list, challenge, submit(body) {
+  // Public roster lookup so clients can refuse ineligible uploads before any signature.
+  const eligibility = address => ({ address: getAddress(address), eligible: eligible(getAddress(address)) });
+  return { list, eligibility, origins: [...origins], challenge, submit(body) {
     const result = queue.then(() => apply(body));
     queue = result.catch(() => {});
     return result;
   } };
 }
 
-async function handleWordRequest(req, res, service, origin) {
+async function handleWordRequest(req, res, service, origins) {
+  const allowed = Array.isArray(origins) ? origins : [origins];
   const pathname = new URL(req.url, 'http://localhost').pathname;
   if (!pathname.startsWith('/api/words')) return false;
   const send = (status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (!service) { send(503, { error: 'Community WORD persistence is not configured on this host. Drafts remain local; no shared publication, votes or rewards are claimed.' }); return true; }
   try {
     if (pathname === '/api/words' && req.method === 'GET') { send(200, service.list()); return true; }
+    if (pathname === '/api/words/eligibility' && req.method === 'GET') {
+      send(200, service.eligibility(new URL(req.url, 'http://localhost').searchParams.get('address') || '')); return true;
+    }
     if (req.method !== 'POST' || !['/api/words/challenge', '/api/words/submit'].includes(pathname)) { send(405, { error: 'Unsupported WORD endpoint.' }); return true; }
-    if (req.headers.origin !== origin || req.headers['content-type'] !== 'application/json') throw Error('Same-origin JSON authorization required.');
+    if (!allowed.includes(req.headers.origin) || req.headers['content-type'] !== 'application/json') throw Error('Allowed-origin JSON authorization required.');
     const chunks = []; let size = 0;
     for await (const chunk of req) { size += chunk.length; if (size > 256 * 1024) throw Error('Word request exceeds limit.'); chunks.push(chunk); }
     const body = JSON.parse(Buffer.concat(chunks).toString());
-    send(200, pathname.endsWith('/challenge') ? service.challenge(body) : await service.submit(body));
+    send(200, pathname.endsWith('/challenge') ? service.challenge(body, req.headers.origin) : await service.submit(body));
   } catch (error) { send(400, { error: error.message }); }
   return true;
 }

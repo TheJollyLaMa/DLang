@@ -81,7 +81,7 @@ export class WalletConnect extends HTMLElement {
     window.addEventListener('decenthead:wallet', this.update);
     this.shadowRoot.querySelector('#connect').onclick = async () => {
       if (this.connecting) return;
-      if (wallet.snapshot().connected) { wallet.forget(); return; }
+      if (wallet.snapshot().connected) { wallet.disconnect(); return; }
       this.connecting = true;
       let failure;
       this.renderState();
@@ -117,7 +117,7 @@ export class WalletConnect extends HTMLElement {
     mobile.href = `https://metamask.app.link/dapp/${location.host}${location.pathname}${location.search}${location.hash}`;
     root.querySelector('#status').textContent = state.connected
       ? `${state.ensName || `${state.address.slice(0, 6)}…${state.address.slice(-4)}`} · ${chainName(state.chainId)}`
-      : this.connecting ? 'Check your wallet…' : available.length ? 'Connect only when you choose.' : 'No injected wallet detected.';
+      : this.connecting ? 'Check your wallet…' : available.length ? '' : 'No injected wallet detected.';
     root.querySelector('.identity-note').textContent = state.ensStatus === 'unavailable' ? 'ENS unavailable · showing address' : '';
     setRing(root, '', state.connected ? 'connected' : 'idle');
     const path = root.querySelector('textPath');

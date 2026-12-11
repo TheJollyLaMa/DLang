@@ -1,7 +1,8 @@
 import { hashJSON } from './steward.mjs';
 import { resolveContributorCredit } from './identity.mjs';
+import { apiBase } from './api.mjs';
 
-export function createVoiceRewardClient({ signer, request = fetch, origin = globalThis.location?.origin, ensProvider }) {
+export function createVoiceRewardClient({ signer, request = fetch, origin = globalThis.location?.origin, ensProvider, base = apiBase() }) {
   const mainnet = async operation => {
     const { loadEthers } = await import('../vendor/decent-head/2.0.0/js/wallet.js');
     const { JsonRpcProvider, FetchRequest } = await loadEthers();
@@ -12,7 +13,7 @@ export function createVoiceRewardClient({ signer, request = fetch, origin = glob
   ensProvider ||= { getNetwork: () => mainnet(provider => provider.getNetwork()),
     resolveName: name => mainnet(provider => provider.resolveName(name)) };
   const call = async (suffix, body) => {
-    const response = await request(`/api/voice-rewards${suffix}`, {
+    const response = await request(`${base}/api/voice-rewards${suffix}`, {
       ...(body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(15000)
     });

@@ -1,6 +1,7 @@
 import { PACKS } from './packs.mjs';
 import { cid } from './storage.mjs';
 import { hashJSON, sceneSnapshot } from './steward.mjs';
+import { apiBase } from './api.mjs';
 
 export async function validateWordPayload(payload) {
   const { voice, profile, scene, consent } = payload || {};
@@ -51,18 +52,28 @@ export function nextCommunityWord(records, language, concept, previous = null, r
   return candidates.find(record => (choice -= weight(record)) < 0) || candidates.at(-1);
 }
 
-export function createWordClient({ signer, request = fetch, origin = globalThis.location?.origin }) {
+export function createWordClient({ signer, request = fetch, origin = globalThis.location?.origin, base = apiBase() }) {
   async function call(path, body) {
-    const response = await request(`/api/words${path}`, {
-      ...(body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(15000)
-    });
-    const result = await response.json();
+    let response;
+    try {
+      response = await request(`${base}/api/words${path}`, {
+        ...(body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
+        signal: AbortSignal.timeout(20000)
+      });
+    } catch (error) { throw Error(`Cannot reach the word library at ${base || 'this site'} (${error.message}).`); }
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) throw Error(result.error || `Word community HTTP ${response.status}`);
     return result;
   }
   return {
     list: () => call(''),
+    // Checks the hosted roster for the connected wallet; no signature.
+    async contributor() {
+      const address = await (await signer()).getAddress();
+      const result = await call(`/eligibility?address=${encodeURIComponent(address)}`);
+      if (result.eligible !== true) throw Error('This wallet is not on the word pilot roster yet. Nothing was uploaded.');
+      return address;
+    },
     async mutate(action, payload) {
       const wallet = await signer(), address = await wallet.getAddress();
       const bodyHash = await hashJSON(payload);

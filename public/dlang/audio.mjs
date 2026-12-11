@@ -145,30 +145,40 @@ async function draft(action, key, value) {
     tx.oncomplete = () => resolve(request.result); tx.onerror = () => reject(Error('Voice draft could not be saved/read.')); tx.onabort = tx.onerror;
   }); } finally { db.close(); }
 }
-export function mountAudio({ ipfs, openDialog, words = null, rewards = null, getSceneContext = () => null, getBlocked: externallyBlocked = () => false }) {
+export function mountAudio({ ipfs, openDialog, words = null, rewards = null, getSceneContext = () => null, getBlocked: externallyBlocked = () => false, onOpen = () => {} }) {
   const $ = id => document.getElementById(id);
   let privateAudio = false;
   const getBlocked = () => externallyBlocked() || privateAudio;
   let voices = [], narrations = [], language = 'en', concept = 'chair', recorder, stream, chunks = [], recordingAt, timer, selected, recordingContext, player, mediaURL, generation = 0, draftGeneration = 0, turnPlayer;
   const previous = new Map();
   const narrationPrevious = new Map();
-  let community = [], communityReady = false, heard = null, wordContext = null;
+  let community = [], communityReady = false, communityAt = 0, heard = null, wordContext = null, listened = false, rewardsChecked = false;
   const communityPrevious = new Map();
   let cancelReward = null;
-  if ($('voice-reward-status')) {
+  // Reward controls stay hidden unless the host reports a funded week; checked when the studio opens, not on page load.
+  function checkRewards() {
+    if (rewardsChecked || !$('voice-reward-box')) return;
+    rewardsChecked = true;
     rewards?.list().then(info => {
-      $('voice-reward-status').textContent = info.active
-        ? 'One funded week active · $1 Base USDC backing · signed completed practice shares 10,000 Ommm.'
-        : 'One funded week: Nov 16–23, 2026, Monday 00:00 New York. No play credit outside that week.';
-    }).catch(error => { $('voice-reward-status').textContent = error.message; });
+      if (!info.active) return;
+      $('voice-reward-status').textContent = 'One funded week active · $1 Base USDC backing · signed completed practice shares 10,000 Ommm.';
+      $('voice-reward-box').hidden = false;
+    }).catch(() => {});
   }
-  async function refreshCommunity() {
+  async function refreshCommunity(force = true) {
     if (!words) throw Error('Shared WORD service is not configured. Your recording remains a local draft.');
+    if (!force && communityReady && Date.now() - communityAt < 30000) return { records: community };
     const result = await words.list();
     if (result.version !== 1 || result.persistence !== 'operator-store' || !Array.isArray(result.records)) throw Error('Shared WORD persistence is unavailable.');
     for (const record of result.records) await validateWordPayload(record.payload);
-    community = result.records; communityReady = true;
+    community = result.records; communityReady = true; communityAt = Date.now();
     return result;
+  }
+  function showSteps() {
+    const published = selected?.publishedId && community.some(record => record.id === selected.publishedId);
+    const states = { record: selected ? 'done' : 'active', listen: !selected ? 'todo' : listened ? 'done' : 'active',
+      publish: published ? 'done' : selected ? 'active' : 'todo' };
+    for (const [step, state] of Object.entries(states)) { const node = $(`voice-step-${step}`); if (node) node.dataset.state = state; }
   }
   async function openWord(tag = language, id = concept, context = null) {
     if (getBlocked()) { status('Word contributions are unavailable during scored practice or private audio.'); return; }
@@ -177,10 +187,12 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
     const raw = context || heard?.scene || getSceneContext();
     wordContext = raw ? { ...raw, sceneVersion: String(raw.sceneVersion), title: raw.title || raw.scene?.title } : null;
     openDialog('voice-dialog');
+    try { onOpen(); } catch { /* status hooks never block the studio */ }
+    checkRewards();
     await loadDraft();
-    try { await refreshCommunity(); status('Whitelisted pilot: public word recordings play immediately, visibly unreviewed.'); }
-    catch (error) { communityReady = false; status(error.message); }
-    updateFeedback();
+    try { await refreshCommunity(); if (!selected) status('① Record · ② Listen · ③ Publish. Pilot words play right away, marked unreviewed.'); }
+    catch (error) { communityReady = false; status(`Shared word library unreachable: ${error.message} You can still record a local draft.`); }
+    updateFeedback(); showSteps();
   }
   function updateFeedback() {
     const record = heard?.source === 'community-word' && heard?.language === language && heard?.concept === concept ? heard.record : null;
@@ -210,7 +222,7 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
   $('voice-language').replaceChildren(...Object.keys(PACKS).map(tag => new Option(LANGUAGE_NAMES[tag], tag)));
   $('voice-concept').replaceChildren(...Object.keys(PACKS.en).map(id => new Option(id, id)));
   async function loadDraft() {
-    labels(); selected = null; $('voice-publish').disabled = true; $('voice-preview').disabled = true;
+    labels(); selected = null; listened = false; $('voice-publish').disabled = true; $('voice-preview').disabled = true;
     const expected = key(), current = ++draftGeneration;
     try { const saved = await draft('get', expected), profile = await draft('get', `profile:${language}`);
       if (key() !== expected || current !== draftGeneration) return; selected = saved;
@@ -220,8 +232,9 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
         $('voice-native').checked = profile.nativeSpeakerDeclared;
       }
       $('voice-preview').disabled = !saved; $('voice-publish').disabled = !saved;
-      if (saved) status('Your local draft is ready. It has not been shared.'); }
+      if (saved) status(saved.receipt ? `Draft already uploaded (${saved.receipt.uri}); Publish finishes without a second upload.` : 'Your local draft is ready. It has not been shared.'); }
     catch (error) { status(error.message); }
+    finally { showSteps(); }
   }
   function stopPlayer() {
     cancelReward?.(); cancelReward = null;
@@ -315,7 +328,7 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
     }
     if (!entry) { status(`Audio is unavailable for this word.${narrationError ? ` Scene narration: ${narrationError}` : ''}`); return; }
     try {
-      await refreshCommunity();
+      await refreshCommunity(false);
       if (current !== generation) return;
       const reviewedLegacy = voices.map(voice => ({ id: voice.cid, authorId: `legacy:${voice.speaker}`,
         payload: { voice, profile: { dialect: 'dialect not declared', nativeSpeakerDeclared: voice.nativeSpeakerDeclared } },
@@ -416,54 +429,78 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
     } catch (error) { stream?.getTracks().forEach(track => track.stop()); status(`Microphone unavailable: ${error.message}`); }
     finally { $('voice-record').disabled = false; }
   };
-  $('voice-preview').onclick = async () => { try { if (!selected) throw Error('Record a local example first.'); await playBlob(selected.blob); } catch (error) { status(error.message); } };
+  $('voice-preview').onclick = async () => {
+    try { if (!selected) throw Error('Record a local example first.'); await playBlob(selected.blob); listened = true; showSteps(); }
+    catch (error) { status(error.message); }
+  };
   $('voice-delete').onclick = async () => { try { await draft('delete', key()); await loadDraft(); status('Local draft removed. Published IPFS copies cannot be recalled here.'); } catch (error) { status(error.message); } };
   $('voice-publish').onclick = async () => {
     if (!selected || recorder?.state === 'recording') return;
-    const saved = selected, speaker = $('voice-speaker').value.trim();
+    const saved = selected, speaker = $('voice-speaker').value.trim(), draftKey = `${saved.language}:${saved.concept}`;
     if (!speaker || speaker.length > 60) { status('Enter a public speaker credit: your matching ENS .eth name or contributor wallet.'); return; }
     $('voice-publish').disabled = true;
+    let receipt = null;
+    const unchanged = () => !getBlocked() && $('voice-consent').checked && selected === saved && $('voice-dialog').open;
     try {
-      if (getBlocked() || !communityReady) throw Error('Shared WORD persistence must be available before public upload. No upload started.');
+      if (getBlocked()) throw Error('Word contributions are unavailable during scored practice or private audio.');
+      if (!communityReady) {
+        status('Connecting to the shared word library…');
+        try { await refreshCommunity(); }
+        catch (error) { throw Error(`Shared WORD persistence is unreachable: ${error.message} No upload started.`); }
+      }
       if (!$('voice-consent').checked) throw Error('Confirm your own voice and public word-recording consent first.');
       if (!rewards) throw Error('Contributor credit verification is unavailable.');
-      await rewards.verifyCredit(speaker);
       const profile = { language: saved.language, dialect: $('voice-dialect').value.trim(), nativeSpeakerDeclared: $('voice-native').checked };
       if (!profile.dialect || profile.dialect.length > 80 || !saved.scene) throw Error('Record in a scene and enter your self-declared accent / dialect.');
-      // Authorize eligibility before irreversible IPFS upload; this does not authorize cloning or money.
-      await submitWordAction('authorize-upload', { purpose: 'public-word-upload', sha256: await digest(saved.blob),
-        credit: speaker,
-        scene: saved.scene, language: saved.language, concept: saved.concept, profile,
-        consent: 'own-voice-public-word-CC-BY-4.0' });
-      if (getBlocked() || !$('voice-consent').checked || selected !== saved || !$('voice-dialog').open) {
-        throw Error('Contribution or consent changed before upload. Nothing uploaded.');
+      // Roster and credit checks need no signature and run before any irreversible public upload.
+      status('Checking the word pilot roster and your public credit…');
+      await words.contributor();
+      await rewards.verifyCredit(speaker);
+      if (!unchanged()) throw Error('Contribution or consent changed before upload. Nothing uploaded.');
+      const sha256 = await digest(saved.blob);
+      if (saved.receipt?.sha256 === sha256) {
+        receipt = saved.receipt;
+        status(`Reusing your earlier upload ${receipt.uri}; no second upload.`);
+      } else {
+        status('Wallet signature 1 of 2: authorize the public IPFS upload of this recording…');
+        receipt = await ipfs.upload(saved.blob, `dlang-${saved.language}-${saved.concept}.${saved.blob.type.split('/')[1]}`, { purpose: 'word' });
+        saved.receipt = receipt;
+        try { await draft('put', draftKey, saved); } catch { /* the in-memory receipt still covers this session */ }
       }
-      status('Publishing your voice publicly to IPFS…');
-      const receipt = await ipfs.upload(saved.blob, `dlang-${saved.language}-${saved.concept}.${saved.blob.type.split('/')[1]}`, { purpose: 'word' });
+      status(`Checking the pinned bytes of ${receipt.uri}…`);
       const recovered = await ipfs.read(receipt.cid, MAX_VOICE_BYTES);
       if (recovered.size !== saved.blob.size || await digest(recovered) !== receipt.sha256) {
         throw Error('Pinned audio could not be byte-verified. No word was added to rotation.');
       }
-      if (getBlocked() || !$('voice-consent').checked || selected !== saved || !$('voice-dialog').open) {
-        throw Error('Contribution or consent changed after upload. No word was added to rotation.');
-      }
+      if (!unchanged()) throw Error('Contribution or consent changed after upload. No word was added to rotation.');
       const metadata = validateVoice({ version: 1, language: saved.language, concept: saved.concept, speaker,
         type: saved.blob.type, duration: saved.duration, size: saved.blob.size, cid: receipt.cid, sha256: receipt.sha256,
         license: 'CC-BY-4.0', nativeSpeakerDeclared: profile.nativeSpeakerDeclared });
       const payload = { voice: metadata, profile, scene: saved.scene, consent: 'own-voice-public-word-CC-BY-4.0', createdAt: new Date().toISOString() };
       await validateWordPayload(payload);
-      const published = await submitWordAction('publish', payload);
-      const record = published.records.find(row => row.payload.voice.cid === receipt.cid);
+      let record = community.find(row => row.payload.voice.cid === receipt.cid);
+      if (!record) {
+        status('Wallet signature 2 of 2: add your word to the shared library…');
+        const published = await submitWordAction('publish', payload);
+        record = published.records.find(row => row.payload.voice.cid === receipt.cid);
+      }
+      saved.publishedId = record.id;
       if ($('voice-reward-enroll')) $('voice-reward-enroll').dataset.recordId = record.id;
       let profileWarning = '';
-      try { await draft('put', `profile:${saved.language}`, { speaker, dialect: profile.dialect, nativeSpeakerDeclared: profile.nativeSpeakerDeclared }); }
-      catch (error) { profileWarning = ` Local profile was not saved: ${error.message}`; }
+      try {
+        await draft('put', draftKey, saved);
+        await draft('put', `profile:${saved.language}`, { speaker, dialect: profile.dialect, nativeSpeakerDeclared: profile.nativeSpeakerDeclared });
+      } catch (error) { profileWarning = ` Local profile was not saved: ${error.message}`; }
       const link = document.createElement('a'); link.target = '_blank'; link.rel = 'noopener noreferrer';
       link.href = `https://github.com/TheJollyLaMa/DLang/issues/new?title=${encodeURIComponent(`Word review: ${saved.language} / ${saved.concept}`)}&body=${encodeURIComponent(`Unreviewed pilot word in rotation.\nAudio: ${receipt.uri}\nSHA-256: ${receipt.sha256}\nSpeaker credit: ${speaker}\nDialect: ${profile.dialect}\nLicense: CC BY 4.0. Native status is self-declared; independent language review pending.`)}`;
       link.textContent = 'Send to the steward for review ↗'; $('voice-submission').replaceChildren(link);
-      status(`Public word saved to shared pilot rotation: ${receipt.uri} · UNREVIEWED · ${speaker} · ${profile.dialect}. No payment or AI consent granted.${profileWarning}`);
-    } catch (error) { status(`Publish incomplete: ${error.message} Any completed IPFS upload remains public; no review submission was sent automatically.`); }
-    finally { $('voice-publish').disabled = !selected; }
+      status(`✓ Public word saved to shared pilot rotation: ${receipt.uri} · UNREVIEWED · ${speaker} · ${profile.dialect}. Tap the word to hear it. No payment or AI consent granted.${profileWarning}`);
+    } catch (error) {
+      status(`Publish incomplete: ${error.message} ${receipt
+        ? `Your public upload ${receipt.uri} is remembered on this device; Publish again to finish without re-uploading. No review submission was sent automatically.`
+        : 'Nothing was uploaded; no review submission was sent automatically.'}`);
+    }
+    finally { $('voice-publish').disabled = !selected; showSteps(); }
   };
   if ($('voice-reward-enroll')) $('voice-reward-enroll').onclick = async () => {
     try {

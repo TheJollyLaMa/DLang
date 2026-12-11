@@ -18,6 +18,8 @@ import { mountSensory } from './sensory.mjs';
 import { mountVoiceSeeding } from './voice-seeding.mjs';
 import { createWordClient } from './community-words.mjs';
 import { createVoiceRewardClient } from './voice-rewards.mjs';
+import { mountCalendar } from './calendar.mjs';
+import { sameOriginAPI } from './api.mjs';
 const landing = mountLanding();
 const $ = id => document.getElementById(id);
 const languageName = tag => LANGUAGE_NAMES[tag] || tag;
@@ -75,7 +77,18 @@ function openDialog(id) {
   dialogFocus.set(dialog, trigger);
   dialog.showModal();
 }
-const ipfs = createStorage({ storage, signer: async () => {
+const IPFS_PROVIDERS = { shared: 'Decent shared Pinata', pinata: 'pinata', local: 'local' };
+const IPFS_STATES = { ready: 'ready', pending: 'checking', error: 'error' };
+// The header orb mirrors DLang's own IPFS connection (Busking-style live check), not DecentHead's unused session.
+function mirrorIpfs() {
+  const session = globalThis.DecentHead?.getIpfs?.();
+  if (!session) return;
+  session.provider = IPFS_PROVIDERS[ipfs.settings.provider] || 'Decent shared Pinata';
+  session.connection = { state: IPFS_STATES[ipfs.status.state] || 'unverified', detail: ipfs.status.detail };
+  window.dispatchEvent(new CustomEvent('decenthead:ipfs', { detail: session.snapshot() }));
+}
+const checkIpfs = () => ipfs.check().catch(() => ipfs.status);
+const ipfs = createStorage({ storage, onChange: () => mirrorIpfs(), signer: async () => {
   const wallet = DecentHead.getWallet().snapshot();
   if (!wallet.connected) throw Error('Connect a wallet before using shared pinning.');
   return wallet.provider.getSigner(wallet.address);
@@ -83,12 +96,25 @@ const ipfs = createStorage({ storage, signer: async () => {
 globalThis.DECENT_CONFIG = {
   appName: 'DLang', subtitle: 'Notice · name · narrate',
   ens: { enabled: false }, ipfsControlsMode: 'host-only',
-  providers: { default: 'Decent shared IPFS · check connection' },
+  providers: { default: IPFS_PROVIDERS[ipfs.settings.provider] || 'Decent shared Pinata' },
+  wallet: { remember: true },
+  menus: {
+    left: [{ id: 'admin', label: 'Admin' }, { id: 'admin-calendar', label: '📅 Admin DCal' }],
+    right: [{ id: 'profile', label: 'My Profile' }, { id: 'calendar', label: '📅 Community calendar' }]
+  },
   theme: { accent: '#a6e2cb', 'accent-2': '#e7bc82', 'bg-1': '#112a30', 'bg-2': '#1b383e', title: '#f5eede' },
   ipfsAdapter: {
     version: 1, label: 'DLang · your IPFS connection',
-    capabilities: { backup: { open: () => openDialog('storage-dialog') } },
-    getStatus: async () => ({ backup: ipfs.status })
+    capabilities: {
+      backup: { open: () => openDialog('storage-dialog') },
+      replication: { open: () => calendar.openPublic('ipfs-pinning') }
+    },
+    // Opening the orb runs a live connection check, like the DecentBusking header.
+    getStatus: async () => {
+      const backup = await checkIpfs();
+      const replication = await calendar.pinningStatus().catch(error => ({ state: 'error', detail: `Community calendar unavailable: ${error.message}` }));
+      return { backup: { state: backup.state, detail: backup.detail }, replication };
+    }
   },
   about: {
     host: { version: 1, open: () => openDialog('about-dialog') },
@@ -105,14 +131,18 @@ globalThis.DECENT_CONFIG = {
   relatedDapps: [{ label: 'DecentBusking', url: 'https://github.com/TheJollyLaMa/DecentBusking' }]
 };
 const { DecentHead } = await import('../vendor/decent-head/2.0.0/js/main.js');
+mirrorIpfs();
 const report = message => { $('dlang-status').textContent = message; };
 const personal = mountPersonal({ storage, report });
 mountOmmm({ root: $('ommm-profile'), getWallet: () => DecentHead.getWallet().snapshot() });
 mountWords({ storage });
 const header = document.querySelector('decent-header');
 header.addEventListener('decenthead:menu', event => {
-  if (event.detail?.side === 'left') openDialog('admin-dialog');
-  if (event.detail?.side === 'right') { renderHistory(); openDialog('history-dialog'); }
+  const { side, item } = event.detail || {};
+  if (item === 'admin-calendar') { void calendar.openAdmin(); return; }
+  if (item === 'calendar') { void calendar.openPublic(); return; }
+  if (side === 'left') openDialog('admin-dialog');
+  if (side === 'right') { renderHistory(); openDialog('history-dialog'); }
 });
 DecentHead.on('wallet', state => {
   walletAddress = state.connected ? state.address : '';
@@ -139,7 +169,11 @@ const wordSigner = async () => {
 };
 const words = createWordClient({ signer: wordSigner });
 const voiceRewards = createVoiceRewardClient({ signer: wordSigner });
-const audio = mountAudio({ ipfs, openDialog, words, rewards: voiceRewards, getSceneContext, getBlocked: () => scoredPracticeBlocked });
+// Opening the voice studio with a wallet connected checks shared IPFS before publishing.
+const audio = mountAudio({ ipfs, openDialog, words, rewards: voiceRewards, getSceneContext, getBlocked: () => scoredPracticeBlocked,
+  onOpen: () => { if (walletAddress && !['ready', 'pending'].includes(ipfs.status.state)) void checkIpfs(); } });
+const calendar = mountCalendar({ openDialog, storage, ipfs, getAddress: () => walletAddress, getSigner: wordSigner,
+  openStorage: () => openDialog('storage-dialog') });
 sensory = await mountSensory({ root: $('sensory-root'), audio, report,
   getBlocked: () => scoredPracticeBlocked || !landing.active });
 mountVoiceSeeding({ root: $('voice-seeding-root'), storage, report, getBlocked: () => scoredPracticeBlocked,
@@ -161,7 +195,8 @@ narration = mountNarration({
 });
 mountWordMap({ storage, openDialog });
 let conversationRuntimeConfig = null;
-try {
+// Private conversation runs only where its API is same-origin (Render or local); static Pages copies skip it.
+if (sameOriginAPI()) try {
  const response = await fetch('/api/dlang/conversation/config', {
    credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(3000)
  });

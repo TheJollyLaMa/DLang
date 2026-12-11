@@ -86,7 +86,8 @@ export class IPFSControls extends HTMLElement {
       </dialog>`;
     const root = this.shadowRoot;
     if (config.ipfsControlsMode === 'host-only') {
-      for (const id of ['community-settings', 'data-controls']) {
+      // Host-only apps manage their own provider; DecentHead's generic picker would configure an unused session.
+      for (const id of ['community-settings', 'data-controls', 'provider-settings']) {
         const section = root.getElementById(id);
         section.hidden = true;
         section.querySelectorAll('input,select,button').forEach(control => { control.disabled = true; });

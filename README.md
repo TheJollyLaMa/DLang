@@ -228,6 +228,35 @@ recipes and exact SVG SHA-256 checksums. Rebuild with `npm run build:library`;
 tests verify reproducibility, target geometry, vocabulary coverage, all checksums
 and a complete 365-day simulation for both perfect and mixed self-reviews.
 
+## Community calendar
+
+The right ankh's **📅 Community calendar** shows public DLang events: 📌 IPFS
+pinning campaigns, 🎙 voice weeks and 🤝 community events, all in UTC. A
+pinning campaign lists CIDs, and **📌 Pin with my IPFS** pins them with the
+visitor's own Kubo/IPFS Desktop or Pinata account (`storage.mjs` `pin`). It
+never uses the shared key. The DecentHead IPFS orb's replication line shows
+the next campaign.
+
+The left ankh's **📅 Admin DCal** lets a calendar admin drag (or tap) a preset
+onto a day, edit it, and publish the whole public calendar with one signature
+(`DLang community calendar publish — no payment`). Drafts stay in that
+browser's localStorage. Admin wallets come from
+[calendar-admins.json](public/dlang/calendar-admins.json) or
+`DLANG_CALENDAR_ADMINS` (comma-separated). The hosted store is
+`DLANG_CALENDAR_STORE`, or `community-calendar.json` next to
+`DLANG_WORD_STORE`. When the host is unreachable, visitors see the reviewed
+[community-calendar.json](public/dlang/community-calendar.json), which
+**⇩ Export JSON** regenerates for a pull request. Calendar entries are
+announcements, not payment or funding promises.
+
+Reuse: the month grid and interval helpers are the DCal core, copied unchanged
+from DecentCanopy `scripts/vendor/busking/dcal-core.mjs` at `ba97ff75`. Canopy
+adapted it from DecentBusking `js/dbusk-calendar-core.mjs` at `f3e82ae`
+(Apache-2.0). It is vendored with its LICENSE and NOTICE in
+`public/dlang/vendor/dcal/`. The entry model, signed publish and pinning
+presets are DLang-specific (`calendar-model.mjs`, `calendar.mjs`,
+`services/community-calendar.cjs`).
+
 ## Authorized deployment operators
 
 ```sh
@@ -260,6 +289,15 @@ The [source notice](LICENSES/BabelBet-NOTICE.txt) is required legal provenance,
 not product affiliation.
 
 DecentHead version 2.0.0 retains vendor licenses and an explicit host About bridge.
+DLang's vendored copy now goes beyond upstream `DecentHead` in these ways:
+* It remembers the chosen wallet (`wallet.remember`) and restores it on reload
+  with a silent `eth_accounts`, only on Base. This adapts DecentCanopy's
+  restore pattern.
+* The wallet button disconnects and forgets the wallet.
+* The idle status line is empty.
+* Ankh menus are configurable (`menus.left` and `menus.right`; events carry `item`).
+* Host-only IPFS mode hides the personal-provider picker.
+Port these upstream before replacing the vendored copy.
 ENS patterns adapt Busking's `js/ens-client.mjs` reverse/forward ownership check
 and avatar/banner/header records. Shared upload interoperability implements the
 exact `buildUploadAuthorizationMessage` protocol in `js/ipfs-upload.js`, inspected

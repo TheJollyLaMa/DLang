@@ -14,4 +14,6 @@ export const DecentHead = Object.freeze({
   },
 });
 window.DecentHead = DecentHead;
+// Hosts subscribe synchronously after import; restore runs on the next task so they receive the event.
+if (wallet && config.wallet?.remember !== false) setTimeout(() => { void wallet.restore(); }, 0);
 window.dispatchEvent(new CustomEvent('decenthead:ready', { detail: DecentHead }));

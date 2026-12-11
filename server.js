@@ -3,6 +3,9 @@ const { createServer } = require('./index');
 const { createConversationOperator } = require('./services/conversation-operator.cjs');
 const { createWordService } = require('./services/community-words.cjs');
 const { createVoiceRewardService } = require('./services/voice-rewards.cjs');
+const { createCalendarService } = require('./services/community-calendar.cjs');
+const { publicOrigins } = require('./services/cors.cjs');
+const path = require('node:path');
 const { verifyVoiceFunding } = require('./services/voice-pool-verification.cjs');
 const { JsonRpcProvider, FetchRequest } = require('ethers');
 const fs = require('node:fs/promises');
@@ -11,8 +14,11 @@ function start({ env = process.env, logger = console } = {}) {
   const rpc = url => { const request = new FetchRequest(url); request.timeout = 8000; return new JsonRpcProvider(request); };
   const ensProvider = rpc(env.DLANG_ENS_RPC || 'https://ethereum-rpc.publicnode.com');
   const baseProvider = env.DLANG_VOICE_FUNDING_MANIFEST ? rpc(env.DLANG_BASE_RPC || 'https://mainnet.base.org') : null;
-  const wordService = env.DLANG_WORD_STORE && env.DLANG_WORD_ORIGIN
-    ? createWordService({ storePath: env.DLANG_WORD_STORE, origin: env.DLANG_WORD_ORIGIN,
+  let origins = [];
+  try { origins = env.DLANG_WORD_ORIGIN ? publicOrigins(env.DLANG_WORD_ORIGIN, env.DLANG_PUBLIC_ORIGINS) : []; }
+  catch (error) { logger.warn(`DLang public origins invalid: ${error.message}`); origins = []; }
+  const wordService = env.DLANG_WORD_STORE && origins.length
+    ? createWordService({ storePath: env.DLANG_WORD_STORE, origin: env.DLANG_WORD_ORIGIN, origins,
       roster: require('./public/dlang/pilot-roster.json'),
       ensProvider,
       reviewers: JSON.parse(env.DLANG_WORD_REVIEWERS || '[]') })
@@ -26,8 +32,17 @@ function start({ env = process.env, logger = console } = {}) {
       verifyFunding: funding => verifyVoiceFunding(baseProvider, funding)
     })).catch(error => { logger.warn(`DLang voice rewards disabled: ${error.message}`); return null; })
     : null;
+  // The calendar lives beside the word store on the same durable disk unless set explicitly.
+  const calendarStore = env.DLANG_CALENDAR_STORE || (env.DLANG_WORD_STORE ? path.join(path.dirname(env.DLANG_WORD_STORE), 'community-calendar.json') : '');
+  const calendarService = calendarStore && origins.length
+    ? createCalendarService({ storePath: calendarStore, origins,
+      admins: env.DLANG_CALENDAR_ADMINS ? env.DLANG_CALENDAR_ADMINS.split(',').map(value => value.trim()).filter(Boolean)
+        : require('./public/dlang/calendar-admins.json').admins,
+      seed: require('./public/dlang/community-calendar.json') })
+      .catch(error => { logger.warn(`DLang community calendar disabled: ${error.message}`); return null; })
+    : null;
   const server = createServer({
-    wordService, voiceRewardService, wordOrigin: env.DLANG_WORD_ORIGIN,
+    wordService, voiceRewardService, calendarService, wordOrigin: env.DLANG_WORD_ORIGIN, publicOrigins: origins.length ? origins : undefined,
     conversationService: conversation.service,
     conversationOrigins: conversation.allowedOrigins,
     conversationLivekitOrigin: conversation.livekitOrigin || undefined
