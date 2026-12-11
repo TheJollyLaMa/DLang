@@ -36,11 +36,12 @@ publication and playback.
 Existing device synthesis and unavailable/error states remain labeled.
 Scored sessions cannot record, publish, vote or play these words.
 
-### My Profile → My word voice
+### My Profile → My voice
 
 Connect the publishing wallet. Play its shared word (not **Listen to my
 draft**) to the end and open **right ankh → My Profile** or **My notebook**.
-Look for the language, word and recording ID. With multiple voices in
+The first card shows **Plays**, **Week credits**, **Ommm due** and **Ommm paid**,
+with a word/language play count underneath. With multiple voices in
 rotation, only the one actually played increments. Stopping halfway does
 not count. Repeats and self-listens can count as ordinary playback, never
 as evidence of payment or unique learners. Earlier plays cannot be recovered.
@@ -51,9 +52,8 @@ as evidence of payment or unique learners. Earlier plays cannot be recovered.
   wallet. A lost response can be retried with the same report. Recent IDs
   expire after the retry window; aggregate counts persist. These browser
   reports can be fabricated or lost and must not drive a financial ledger.
-* **Qualified practice credits** reads only the contributor's aggregated
-  signed receipts from the configured pilot service. Its week is labeled.
-  A disabled service is unavailable, not zero; it is not a shared-v1 credit feed.
+* **Week credits** reads only the contributor's signed shared-pool receipts for
+  the configured week. No configured week shows a dash, not a financial zero.
 * **Ommm due** is zero **from scheduled weeks** only if the confirmed shared
   Base voice contract has no reserved week. A reservation is a pool budget:
   no individual amount is shown before a reviewed allocation is available.
@@ -66,6 +66,33 @@ as evidence of payment or unique learners. Earlier plays cannot be recovered.
 
 Testing ordinary playback does not require enabling rewards, funding a
 pool, or signing a transaction.
+
+### Operating the shared voice week (read-only host)
+
+The host uses the shared Base Ommm token and DLang voice pool in
+`public/dlang/ommm-deployment.json`, **not** the retired November pilot.
+No signing key, top-up, or old `DLANG_VOICE_FUNDING_MANIFEST` is needed.
+With the shared WORD store configured, `GET /api/voice-rewards` checks both
+runtimes and their wiring, USDC asset, funded/paused/open state, remaining
+and reserved units, at one confirmed block. `DLANG_BASE_RPC` may override
+the public Base read endpoint. RPC failure is unverified, not unfunded.
+
+1. Without a week ID the service reports whether the pool is ready; even
+   a full budget cannot issue credits on its own. Calendar events do not count.
+2. The **steward**, separately, schedules a week on the voice pool. Set
+   `DLANG_VOICE_WEEK_ID` on the host to that exact lower-case `0x` bytes32
+   ID and restart. The chain supplies the dates, not the environment.
+3. During the verified active window, eligible contributors enroll their
+   own word and matching credit. An independent eligible listener opts into
+   signed practice. Start and native audible completion check fresh funding.
+   Pages and Render signatures are bound to their actual allowed origin.
+4. The single host retains the private `voice-v1-<weekId>.json` journal
+   beside `DLANG_WORD_STORE`. Keep it and its backups private and persistent.
+   After close the API reports a proportional allocation for steward review;
+   this is not a payment. Review before changing the host's week ID. Prior
+   journals remain on disk; the profile's paid total spans confirmed weeks.
+   Settlement is a separate steward transaction. This service cannot schedule,
+   deposit, sign, or settle, and never backfills credits from anonymous plays.
 
 ## Hosting and persistence
 

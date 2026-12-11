@@ -234,9 +234,9 @@ and a complete 365-day simulation for both perfect and mixed self-reviews.
 
 ## Community calendar
 
-The left ankh's **Admin** badge shows pending [visual artwork reviews](docs/Artwork-Workflow.md).
-The right ankh's **My Profile → My word voice** separates [ordinary completed plays,
-qualified pilot credits and shared Base voice awards](docs/Community-Word-Voices.md#my-profile--my-word-voice).
+The left ankh's **Admin** badge groups pending [visual artwork reviews by word](docs/Artwork-Workflow.md).
+The right ankh's **My Profile → My voice** card separates [ordinary completed plays,
+qualified week credits and shared Base voice awards](docs/Community-Word-Voices.md#my-profile--my-voice).
 Static Pages uses the hosted DLang service for visual approvals and playback counts.
 
 The right ankh's **📅 Community calendar** shows public DLang events: 📌 IPFS

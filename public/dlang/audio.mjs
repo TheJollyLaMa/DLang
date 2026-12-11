@@ -152,18 +152,23 @@ export function mountAudio({ ipfs, openDialog, words = null, rewards = null, get
   let voices = [], narrations = [], language = 'en', concept = 'chair', recorder, stream, chunks = [], recordingAt, timer, selected, recordingContext, player, mediaURL, generation = 0, draftGeneration = 0, turnPlayer;
   const previous = new Map();
   const narrationPrevious = new Map();
-  let community = [], communityReady = false, communityAt = 0, heard = null, wordContext = null, listened = false, rewardsChecked = false;
+  let community = [], communityReady = false, communityAt = 0, heard = null, wordContext = null, listened = false, rewardCheck = 0;
   const communityPrevious = new Map();
   let cancelReward = null;
   // Reward controls stay hidden unless the host reports a funded week; checked when the studio opens, not on page load.
   function checkRewards() {
-    if (rewardsChecked || !$('voice-reward-box')) return;
-    rewardsChecked = true;
+    if (!$('voice-reward-box')) return;
+    const own = ++rewardCheck;
     rewards?.list().then(info => {
-      if (!info.active) return;
-      $('voice-reward-status').textContent = 'One funded week active · $1 Base USDC backing · signed completed practice shares 10,000 Ommm.';
-      $('voice-reward-box').hidden = false;
-    }).catch(() => {});
+      if (own !== rewardCheck) return;
+      $('voice-reward-box').hidden = !info.active;
+      if (!info.active) { $('voice-reward-opt-in').checked = false; return; }
+      $('voice-reward-status').textContent = 'Funded voice week · independent signed practice shares 10,000 Ommm after review.';
+    }).catch(error => {
+      if (own !== rewardCheck) return;
+      $('voice-reward-box').hidden = true; $('voice-reward-opt-in').checked = false;
+      $('voice-reward-status').textContent = `Reward status unavailable: ${error.message}`;
+    });
   }
   async function refreshCommunity(force = true) {
     if (!words) throw Error('Shared WORD service is not configured. Your recording remains a local draft.');
