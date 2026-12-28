@@ -193,6 +193,37 @@
         "credits": 5,
         "review": null,
         "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "chair-2026-w53",
+        "concept": "chair",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:22:24.631Z",
+        "image": {
+          "path": "scene-library/2026-w53/chair-2026-w53.jpg",
+          "bytes": 28528,
+          "sha256": "6fc06df32e07e22393c7ab097eba4f46173df481b0e6d19dea602dd91c47411d",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/chair-2026-w53-preview.webp",
+          "bytes": 1696,
+          "sha256": "106bda2a80e5988554b3c11f9a5f176eb10e045d53241bf663ec1b478a548aa3"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable chair, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "1457408a-8b49-4069-ad1e-acabe600760e",
+          "sha256": "c7c72b33b36f829a77ac9a321f0bb444a4f49a0f23a086ac6b6ba1a4aa6c2981",
+          "bytes": 658223
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
       }
     ],
     "table": [
@@ -375,6 +406,37 @@
           "taskId": "fb72a471-0bb2-4b9a-9ef0-5a66966bc9d6",
           "sha256": "a3233210dce1bc8c2b878736340e161a7f6f1a1456686e086fa2044fe5e2a39a",
           "bytes": 524920
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "table-2026-w53",
+        "concept": "table",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:22:47.012Z",
+        "image": {
+          "path": "scene-library/2026-w53/table-2026-w53.jpg",
+          "bytes": 36999,
+          "sha256": "9327adf29dabdac47941c2eddf91a8f0f374217c0a8aaddf948c84cf08416257",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/table-2026-w53-preview.webp",
+          "bytes": 2408,
+          "sha256": "41438249665ec33dc8a4d66bfbc6d8f6383d7d570644d76f5713dedb2b0aefd3"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable table, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "df612ce1-5000-4a79-981d-e137208c7bda",
+          "sha256": "af25d8e3f730dfa9d0ce3ce1fb419db5200ae5e0351bd99f6c06f86a147c2ba2",
+          "bytes": 729389
         },
         "credits": 5,
         "review": null,
@@ -565,6 +627,37 @@
         "credits": 5,
         "review": null,
         "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "book-2026-w53",
+        "concept": "book",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:22:03.045Z",
+        "image": {
+          "path": "scene-library/2026-w53/book-2026-w53.jpg",
+          "bytes": 29999,
+          "sha256": "0238c0437a493f3098494bb06f8b414ae5ba3a2ff1652bc64bca713a601df03f",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/book-2026-w53-preview.webp",
+          "bytes": 1358,
+          "sha256": "4834da88511a0a26f2bd727f60cc80e9d244015d3fece612ea751b66189b714a"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable book, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "396ce6d8-e303-4fe6-acd2-9f5f9387ec52",
+          "sha256": "a1512ff4b219b4ab88f64090432d5d241533e33eaa2530c0cf4a7d9f12721cea",
+          "bytes": 651199
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
       }
     ],
     "cup": [
@@ -747,6 +840,37 @@
           "taskId": "c40eb2ea-7b37-42d3-b57d-cbf0c2d1057d",
           "sha256": "ada2715df4594bbd5dc9f1640f20119e20d38c73eddabce769e63808be8f88de",
           "bytes": 465270
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "cup-2026-w53",
+        "concept": "cup",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:23:08.939Z",
+        "image": {
+          "path": "scene-library/2026-w53/cup-2026-w53.jpg",
+          "bytes": 26794,
+          "sha256": "2c99ef47663c2ceeba1dc48ce8e7fd9ca8d7485e4c4185ab255b064a339e76cb",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/cup-2026-w53-preview.webp",
+          "bytes": 1512,
+          "sha256": "5682e8d7b2b19d425a6dab0a548504727fc3c7ae08de9449ad157a2f852d7bfc"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable cup, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "4033fbb1-ac48-447e-80f0-7d633b9427cd",
+          "sha256": "4094750528a80dfb81d4045144c778fb1871c891b9744dc3debd134faf3fb9ee",
+          "bytes": 678103
         },
         "credits": 5,
         "review": null,
@@ -937,6 +1061,37 @@
         "credits": 5,
         "review": null,
         "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "lamp-2026-w53",
+        "concept": "lamp",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:23:30.923Z",
+        "image": {
+          "path": "scene-library/2026-w53/lamp-2026-w53.jpg",
+          "bytes": 28531,
+          "sha256": "98a6fa5ffda069b2b08dba7cbe03ae3e450854c4651a72d1f35783ba023a8c9d",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/lamp-2026-w53-preview.webp",
+          "bytes": 1564,
+          "sha256": "893533721cba1c0ab788f172a2490d473aebfb365127be7578eda2b57ed7c5f2"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable lamp, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "ff9ada16-8f9f-4ae0-8e48-24c8291cc94b",
+          "sha256": "c8d8d73e9c7cd2859fdac4e4a652c3aa6ac9417683be0b54484bb3c25ba69a03",
+          "bytes": 533238
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
       }
     ],
     "cat": [
@@ -1119,6 +1274,37 @@
           "taskId": "2da232ee-fd70-45b7-8b6b-441ec8da7029",
           "sha256": "a08fb21f5acf2906a1bbc2c1c8b332431f3dd55c3dc6d40963491758b1faa052",
           "bytes": 1028716
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "cat-2026-w53",
+        "concept": "cat",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:20:35.969Z",
+        "image": {
+          "path": "scene-library/2026-w53/cat-2026-w53.jpg",
+          "bytes": 95666,
+          "sha256": "c9f9a3135ba531aace2ede124c9212a922117e74a756924b8daeec400f93254a",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/cat-2026-w53-preview.webp",
+          "bytes": 5418,
+          "sha256": "d1ff38ec4ad8fcef7e45e26e5dbb91f712c09553be551c299d766e35ab1e63c7"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable cat, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic natural photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "23502b80-4656-48c8-88ca-4e4214a77415",
+          "sha256": "5a193d02def406c7cfbb40879bbce97d734579c91bc9d09dd9a482c93e6a9832",
+          "bytes": 723052
         },
         "credits": 5,
         "review": null,
@@ -1309,6 +1495,37 @@
         "credits": 5,
         "review": null,
         "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "bird-2026-w53",
+        "concept": "bird",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:20:57.685Z",
+        "image": {
+          "path": "scene-library/2026-w53/bird-2026-w53.jpg",
+          "bytes": 68317,
+          "sha256": "42b872f5ce1a99620658f508ae679d3d6667f43428720e8f61238ba2dd4f28be",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/bird-2026-w53-preview.webp",
+          "bytes": 4610,
+          "sha256": "2f0f09afd30d5a074cd0ab53bbe0548f686982cf114c320814ba00a574b1b168"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable bird, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic natural photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "b1416da5-30a8-4f77-b5e1-c8f1473d2ec0",
+          "sha256": "f717de429feade3c293154db63e8ba68d3dabf7c8434ab244c14346affebf0bf",
+          "bytes": 656491
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
       }
     ],
     "tree": [
@@ -1491,6 +1708,37 @@
           "taskId": "914d2721-cff3-4eb1-97fc-ced3af0fe1dd",
           "sha256": "8777e9f5e8ba37260b40de2a70cc76fe4e647772b2b100b5d77d8f1fa46b5a06",
           "bytes": 960077
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "tree-2026-w53",
+        "concept": "tree",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:21:18.976Z",
+        "image": {
+          "path": "scene-library/2026-w53/tree-2026-w53.jpg",
+          "bytes": 85282,
+          "sha256": "2a10eaa94b224e65d390d0ee1458a1e1d1cdb3cbcc871cf602cac23d79a95e13",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/tree-2026-w53-preview.webp",
+          "bytes": 5842,
+          "sha256": "3dd9b4e9c6921065486a111b5e1f14c9fb74b6f0d002261c96248a107c332b41"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable tree, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic natural photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "f47e114a-0c43-4dbb-8b55-d375b04c6529",
+          "sha256": "565a6e9acf0a1342afb0635c5e749376f0ec3831e8aafce80302d1ed9f2a82b3",
+          "bytes": 767012
         },
         "credits": 5,
         "review": null,
@@ -1681,6 +1929,37 @@
         "credits": 5,
         "review": null,
         "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "flower-2026-w53",
+        "concept": "flower",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:21:40.752Z",
+        "image": {
+          "path": "scene-library/2026-w53/flower-2026-w53.jpg",
+          "bytes": 55842,
+          "sha256": "14b5c8bed0a803a276f7f306fe0918d1411cacbb597bea766bb5d176bc52f431",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/flower-2026-w53-preview.webp",
+          "bytes": 3506,
+          "sha256": "79ab469522dffac815c64cc3840344f112cd07c4d930e897e2361a6c7a566201"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable flower, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic natural photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "dd69abfe-ded9-4e1a-bc57-fbb24d314bc4",
+          "sha256": "97077cd44680eb0e6eb3db16aea6719aac9af84e134f300c51ae49bba81f8b22",
+          "bytes": 726792
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
       }
     ],
     "bicycle": [
@@ -1863,6 +2142,37 @@
           "taskId": "565239d9-a00e-4923-89d4-35d49556a942",
           "sha256": "81a69d095a3b8b60c6186dd4d95f75ec3e4b3ed7dcaabee5e2c1fb6637515fa7",
           "bytes": 763001
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "bicycle-2026-w53",
+        "concept": "bicycle",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:23:53.111Z",
+        "image": {
+          "path": "scene-library/2026-w53/bicycle-2026-w53.jpg",
+          "bytes": 112492,
+          "sha256": "3290b9b64fd2d44d9e65bdd77d5ca8066adac9f4d12606c8012070f0df6ea381",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/bicycle-2026-w53-preview.webp",
+          "bytes": 7604,
+          "sha256": "1187666505f2810610833f90cd0430b8520c0ab8efd6820c13ea3597c7d0e85d"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable bicycle, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "3d210092-411a-461f-8f5d-2017f5b0da3d",
+          "sha256": "472c10001f2c99e99ddf6247487734a2761a2597148477e87361d3d87cc9afbf",
+          "bytes": 873245
         },
         "credits": 5,
         "review": null,
@@ -2053,6 +2363,37 @@
         "credits": 5,
         "review": null,
         "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "basket-2026-w53",
+        "concept": "basket",
+        "version": 7,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:24:15.162Z",
+        "image": {
+          "path": "scene-library/2026-w53/basket-2026-w53.jpg",
+          "bytes": 84215,
+          "sha256": "bdab1bcbb329d86bf1230c959e6ac769bade10f1a30cbecd31ff5cc5a5ddbbcd",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/basket-2026-w53-preview.webp",
+          "bytes": 4236,
+          "sha256": "6cd515d95027cf9467eef89264f75baa7a6121cfdcc5474804d55e0b98a46989"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable basket, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "6048f4e2-cac0-444f-9f26-c68b1b0613b2",
+          "sha256": "f1cf464cf8539b9f1531be8f76e3d802e25e3f2a8176b87b587519255d56726c",
+          "bytes": 792518
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
       }
     ],
     "clock": [
@@ -2206,6 +2547,37 @@
           "taskId": "23492bc8-c4b3-4597-a491-4156f91321dc",
           "sha256": "4965d3fa38fad5d6776217d3562f18a152a49f1f0e2a56ce94d959e6c146ec0c",
           "bytes": 771397
+        },
+        "credits": 5,
+        "review": null,
+        "rights": "Provider account terms; operator visual, recognition and rights review pending before lesson use."
+      },
+      {
+        "id": "clock-2026-w53",
+        "concept": "clock",
+        "version": 6,
+        "status": "draft",
+        "week": "2026-W53",
+        "generatedAt": "2026-12-28T14:20:13.587Z",
+        "image": {
+          "path": "scene-library/2026-w53/clock-2026-w53.jpg",
+          "bytes": 46201,
+          "sha256": "115f9948d8539d59d25c5bdd08977dc9c54bc1bad2ac2f304d734ffc75153291",
+          "width": 1280,
+          "height": 720
+        },
+        "preview": {
+          "path": "scene-library/2026-w53/clock-2026-w53-preview.webp",
+          "bytes": 3536,
+          "sha256": "0367e98fa0168257a88fd036527bcdc1ce2c87758c4937ced4badbdf96f04dc2"
+        },
+        "source": {
+          "provider": "Runway",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable analog wall clock with plain tick marks instead of numerals, entirely visible, in a gentle three-quarter view, centered with generous empty space on a light dove grey background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "taskId": "c830f026-fe72-44c1-8251-f2bab3c45dde",
+          "sha256": "fc27e62acd64a8a6d31835c6f3d9f4ba399fac2ace2e6a340201d603b951a7c9",
+          "bytes": 713429
         },
         "credits": 5,
         "review": null,
@@ -2880,6 +3252,139 @@
       "finalBalance": 1662,
       "observedBalanceDrop": 60,
       "completedAt": "2026-12-21T14:24:10.040Z"
+    },
+    "2026-W53": {
+      "status": "complete",
+      "startedAt": "2026-12-28T14:20:13.102Z",
+      "creditCap": 60,
+      "reserveBalance": 150,
+      "creditsReserved": 60,
+      "tasks": [
+        {
+          "concept": "clock",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable analog wall clock with plain tick marks instead of numerals, entirely visible, in a gentle three-quarter view, centered with generous empty space on a light dove grey background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:20:13.587Z",
+          "taskId": "c830f026-fe72-44c1-8251-f2bab3c45dde",
+          "savedAt": "2026-12-28T14:20:35.846Z",
+          "libraryId": "clock-2026-w53"
+        },
+        {
+          "concept": "cat",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable cat, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic natural photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:20:35.969Z",
+          "taskId": "23502b80-4656-48c8-88ca-4e4214a77415",
+          "savedAt": "2026-12-28T14:20:57.569Z",
+          "libraryId": "cat-2026-w53"
+        },
+        {
+          "concept": "bird",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable bird, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic natural photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:20:57.685Z",
+          "taskId": "b1416da5-30a8-4f77-b5e1-c8f1473d2ec0",
+          "savedAt": "2026-12-28T14:21:18.851Z",
+          "libraryId": "bird-2026-w53"
+        },
+        {
+          "concept": "tree",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable tree, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic natural photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:21:18.976Z",
+          "taskId": "f47e114a-0c43-4dbb-8b55-d375b04c6529",
+          "savedAt": "2026-12-28T14:21:40.637Z",
+          "libraryId": "tree-2026-w53"
+        },
+        {
+          "concept": "flower",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable flower, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic natural photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:21:40.752Z",
+          "taskId": "dd69abfe-ded9-4e1a-bc57-fbb24d314bc4",
+          "savedAt": "2026-12-28T14:22:02.931Z",
+          "libraryId": "flower-2026-w53"
+        },
+        {
+          "concept": "book",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable book, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:22:03.045Z",
+          "taskId": "396ce6d8-e303-4fe6-acd2-9f5f9387ec52",
+          "savedAt": "2026-12-28T14:22:24.457Z",
+          "libraryId": "book-2026-w53"
+        },
+        {
+          "concept": "chair",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable chair, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:22:24.631Z",
+          "taskId": "1457408a-8b49-4069-ad1e-acabe600760e",
+          "savedAt": "2026-12-28T14:22:46.884Z",
+          "libraryId": "chair-2026-w53"
+        },
+        {
+          "concept": "table",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable table, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:22:47.012Z",
+          "taskId": "df612ce1-5000-4a79-981d-e137208c7bda",
+          "savedAt": "2026-12-28T14:23:08.819Z",
+          "libraryId": "table-2026-w53"
+        },
+        {
+          "concept": "cup",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable cup, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:23:08.939Z",
+          "taskId": "4033fbb1-ac48-447e-80f0-7d633b9427cd",
+          "savedAt": "2026-12-28T14:23:30.805Z",
+          "libraryId": "cup-2026-w53"
+        },
+        {
+          "concept": "lamp",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable lamp, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:23:30.923Z",
+          "taskId": "ff9ada16-8f9f-4ae0-8e48-24c8291cc94b",
+          "savedAt": "2026-12-28T14:23:52.993Z",
+          "libraryId": "lamp-2026-w53"
+        },
+        {
+          "concept": "bicycle",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable bicycle, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:23:53.111Z",
+          "taskId": "3d210092-411a-461f-8f5d-2017f5b0da3d",
+          "savedAt": "2026-12-28T14:24:15.046Z",
+          "libraryId": "bicycle-2026-w53"
+        },
+        {
+          "concept": "basket",
+          "model": "gen4_image",
+          "prompt": "One clearly recognizable basket, entirely visible, seen from the side, centered with generous empty space on a plain warm ivory background. Realistic product photograph. Educational vocabulary illustration. No text, letters, numbers, logos, extra objects, people or dramatic shadows.",
+          "state": "saved",
+          "requestedAt": "2026-12-28T14:24:15.162Z",
+          "taskId": "6048f4e2-cac0-444f-9f26-c68b1b0613b2",
+          "savedAt": "2026-12-28T14:24:42.555Z",
+          "libraryId": "basket-2026-w53"
+        }
+      ],
+      "initialBalance": 1654,
+      "finalBalance": 1594,
+      "observedBalanceDrop": 60,
+      "completedAt": "2026-12-28T14:24:43.080Z"
     }
   }
 }
